@@ -167,9 +167,9 @@ export async function getFlyers(fetcher = fetch) {
       const page = await htmlAt(store.officialUrl, fetcher)
       found = extractFlyer(page.html, page.url); sourceUrl = page.url
       pages = imagePages(page.html, page.url)
-      // York's official widget is limited to two sheets. Read the complete store
+      // Some official widgets show only a few sheets. Read the complete store
       // catalog instead, keeping the widget as a fallback if that request fails.
-      if (store.id === 'york') {
+      if (store.fullCatalog) {
         try {
           const catalog = await htmlAt(store.flyerPortalUrl, fetcher)
           const complete = imagePages(catalog.html, catalog.url, Infinity)
@@ -199,7 +199,7 @@ export async function getFlyers(fetcher = fetch) {
         else if (store.portalName === 'Shufoo!') { pages = await shufooPages(store, fetcher); sourceUrl = store.flyerPortalUrl }
         else if (!store.flyerPortalUrl.includes('/search?')) {
           const portal = await htmlAt(store.flyerPortalUrl, fetcher)
-          pages = imagePages(portal.html, portal.url, store.id === 'york' ? Infinity : 4); sourceUrl = portal.url
+          pages = imagePages(portal.html, portal.url, store.fullCatalog ? Infinity : 4); sourceUrl = portal.url
         }
       } catch { /* Keep official and portal links even when both extraction routes fail. */ }
     }
@@ -223,7 +223,7 @@ export async function flyersResponse(request, ctx, cache = globalThis.caches?.de
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...headers, 'Access-Control-Max-Age': '86400' } })
   if (request.method !== 'GET') return Response.json({ error: 'GETで取得してください。' }, { status: 405, headers: { ...headers, Allow: 'GET, OPTIONS' } })
   const refresh = new URL(request.url).searchParams.get('refresh') === '1'
-  const key = new Request(new URL('/api/flyers?schema=8', request.url))
+  const key = new Request(new URL('/api/flyers?schema=9', request.url))
   const cached = !refresh && cache && await cache.match(key)
   if (cached) return cached
   const upstream = refresh ? (url, options) => fetcher(url, { ...options,
