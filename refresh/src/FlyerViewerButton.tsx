@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ExternalLink, RefreshCw, X } from 'lucide-react'
+import { ExternalLink, RefreshCw, X, Newspaper } from 'lucide-react'
 import { flyerStores, type Flyer, type FlyerCategory, type FlyerData, type FlyerPage } from './flyer-stores'
 import { orderFlyers } from './flyer-order'
 
@@ -77,7 +77,7 @@ function StoreFlyers({ store, onResult }: { store: Flyer; onResult: (id: string,
   </section>
 }
 
-export function FlyerViewerButton() {
+export function FlyerViewerButton({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false)
   const [data, setData] = useState<FlyerData | null>(cached?.data ?? null)
   const [loading, setLoading] = useState(false)
@@ -118,7 +118,7 @@ export function FlyerViewerButton() {
     setDisplayed(previous => previous[id] === ready ? previous : { ...previous, [id]: ready })
   }
   return <>
-    <button ref={trigger} className="flyer-open" onClick={() => { setOpen(true); void load() }}>📰 チラシを見る <span>近隣{flyerStores.length}店舗</span></button>
+    <button ref={trigger} className={compact ? "flyer-open flyer-open-compact" : "flyer-open"} onClick={() => { setOpen(true); void load() }}><Newspaper size={18} aria-hidden="true" /> チラシを見る {!compact && <span>近隣{flyerStores.length}店舗</span>}</button>
     {open && createPortal(<dialog ref={dialog} className="flyer-dialog" aria-labelledby="flyer-title" onCancel={() => setOpen(false)} onClick={event => { if (event.target === event.currentTarget) setOpen(false) }}>
       <div className="flyer-sheet">
         <header className="flyer-header"><div><h2 id="flyer-title">近隣のチラシ</h2><p>天童市内 {stores.length}店舗</p></div><button className="quiet flyer-close" onClick={() => setOpen(false)} aria-label="チラシを閉じる"><X size={22} /></button></header>

@@ -2,6 +2,7 @@ import { useMemo, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut } from 'lucide-react'
 import { Accounts, accountTitles, type AccountView } from './accounts'
+import { FlyerViewerButton } from './FlyerViewerButton'
 import { WeatherSettings } from './weather'
 import { CloudGate } from './cloud-gate'
 import { cloudEnabled } from './cloud'
@@ -123,7 +124,7 @@ function App() {
   }
   const nav = tabs.some(t => t.id === view) ? view : 'more'
   return <>
-    <header className="top"><div className="top-inner"><div className="month header-month"><button aria-label="前の月" disabled={month <= '2000-01'} onClick={() => { setEditing(null); setMonth(addMonths(month, -1)) }}><ChevronLeft size={19} /></button><label className="month-label"><span aria-hidden="true">{month.slice(0, 4)}年{Number(month.slice(5))}月</span><input aria-label="表示する月" type="month" min="2000-01" max="2099-12" value={month} onChange={e => {
+    <header className="top"><div className="top-inner"><FlyerViewerButton compact /><div className="month header-month"><button aria-label="前の月" disabled={month <= '2000-01'} onClick={() => { setEditing(null); setMonth(addMonths(month, -1)) }}><ChevronLeft size={19} /></button><label className="month-label"><span aria-hidden="true">{month.slice(0, 4)}年{Number(month.slice(5))}月</span><input aria-label="表示する月" type="month" min="2000-01" max="2099-12" value={month} onChange={e => {
           if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(e.target.value)) { setEditing(null); setMonth(e.target.value) }
         }} /></label><button aria-label="次の月" disabled={month >= '2099-12'} onClick={() => { setEditing(null); setMonth(addMonths(month, 1)) }}><ChevronRight size={19} /></button></div></div></header>
     <SaveFeedback />

@@ -6,7 +6,6 @@ import { Field, Panel, SwipeRow, form, str, uid, type Save } from './ui'
 import { ReorderList } from './reorder'
 import { confirmSave } from './save-feedback'
 import { FoodChat } from './food-chat'
-import { FlyerViewerButton } from './FlyerViewerButton'
 import { ShoppingMemo } from './shopping-memo'
 import { cloudEnabled } from './cloud'
 
@@ -32,7 +31,7 @@ export function DinnerCalendar({ data, month, save }: { data: Ledger; month: str
   const shopping = data.mealShopping?.find(row => row.date === selected)
   function saveShopping(text: string) { setMemoRequest({ date: selected, text, nonce: Date.now() }) }
   return <div className="stack">
-    <FlyerViewerButton />
+
     <Panel title="晩ごはんカレンダー">
       <div className="calendar dinner-calendar">
         {['日', '月', '火', '水', '木', '金', '土'].map(d => <b className="weekday" key={d}>{d}</b>)}
