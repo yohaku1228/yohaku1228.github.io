@@ -6,7 +6,7 @@ import { GripVertical } from 'lucide-react'
 function Item({ id, label, children, disabled }: { id: string; label: string; children: ReactNode; disabled: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled })
   return <div ref={setNodeRef} className="reorder-item" role="listitem" data-reorder-id={id} data-dragging={isDragging} style={{ transform: CSS.Transform.toString(transform), transition }}>
-    <button ref={setActivatorNodeRef} type="button" className="reorder-handle" {...attributes} {...listeners} aria-label={label + 'を長押しして並べ替え'} disabled={disabled}><GripVertical size={19} /></button><div className="reorder-content">{children}</div>
+    <div className="reorder-content">{children}</div><button ref={setActivatorNodeRef} type="button" className="reorder-handle" {...attributes} {...listeners} aria-label={label + 'を長押しして並べ替え'} disabled={disabled}><GripVertical size={19} /></button>
   </div>
 }
 export function ReorderList<T>({ items, id, label, render, onReorder }: { items: T[]; id: (item: T) => string; label: (item: T) => string; render: (item: T) => ReactNode; onReorder: (items: T[]) => boolean | Promise<boolean> }) {

@@ -22,6 +22,6 @@ export function StoreSettings({ data, save }: { data: Ledger; save: Save }) {
       <div className="actions"><button className="primary" disabled={!editing && stores.length >= 100}>{editing ? '店舗名を更新' : '店舗を追加'}</button>{editing && <button className="quiet" type="button" onClick={() => setEditing(null)}>取消</button>}</div>
     </form>
     {notice && <p className="hint" role="status">{notice}</p>}
-    <p className="hint">左のハンドルを長押しして順番を変更できます。左スワイプ、または「…」から候補を削除できます。名前を変えても、過去の支出に記録した店舗名は変わりません。「その他（手入力）」はいつでも使えます。</p>
+    <p className="hint">右のハンドルを長押しして順番を変更できます。左スワイプ、または「…」から候補を削除できます。名前を変えても、過去の支出に記録した店舗名は変わりません。「その他（手入力）」はいつでも使えます。</p>
   </Panel>
 }
