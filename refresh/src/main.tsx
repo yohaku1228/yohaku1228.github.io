@@ -123,7 +123,7 @@ function App() {
   }
   const nav = tabs.some(t => t.id === view) ? view : 'more'
   return <>
-    <header className="top"><div className="top-inner"><div className="brand">MoneyFlow Manager<small>{data.household.name}の家計</small></div><div className="month header-month"><button aria-label="前の月" disabled={month <= '2000-01'} onClick={() => { setEditing(null); setMonth(addMonths(month, -1)) }}><ChevronLeft size={19} /></button><label className="month-label"><span aria-hidden="true">{month.slice(0, 4)}年{Number(month.slice(5))}月</span><input aria-label="表示する月" type="month" min="2000-01" max="2099-12" value={month} onChange={e => {
+    <header className="top"><div className="top-inner"><div className="month header-month"><button aria-label="前の月" disabled={month <= '2000-01'} onClick={() => { setEditing(null); setMonth(addMonths(month, -1)) }}><ChevronLeft size={19} /></button><label className="month-label"><span aria-hidden="true">{month.slice(0, 4)}年{Number(month.slice(5))}月</span><input aria-label="表示する月" type="month" min="2000-01" max="2099-12" value={month} onChange={e => {
           if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(e.target.value)) { setEditing(null); setMonth(e.target.value) }
         }} /></label><button aria-label="次の月" disabled={month >= '2099-12'} onClick={() => { setEditing(null); setMonth(addMonths(month, 1)) }}><ChevronRight size={19} /></button></div></div></header>
     <SaveFeedback />
@@ -165,7 +165,7 @@ function App() {
           { title: 'その他', items: [
             { icon: Landmark, label: '天気・地域', detail: '現在地・手動で地域を設定', open: () => go('weather') },
             { icon: Palette, label: 'テーマ', detail: 'サイトのカラーを変更', open: () => go('theme') },
-            { icon: Settings2, label: '家計の基本設定', detail: '家計の名前・家族の人数', open: () => go('settings') },
+            { icon: Settings2, label: '家計の基本設定', detail: '人数・年齢・誕生日・食べる量', open: () => go('settings') },
             { icon: BarChart3, label: '家計の分析', detail: '支出の推移・貯蓄の見通し', open: () => go('analysis') },
             { icon: LogOut, label: 'ログアウト', detail: 'この端末からログアウト', open: () => { if (window.confirm('ログアウトしますか？')) window.dispatchEvent(new Event('moneyflow:logout')) } },
           ] },

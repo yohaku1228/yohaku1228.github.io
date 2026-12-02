@@ -63,10 +63,15 @@ export function mealCandidates(data: Pick<Ledger, 'favoriteMeals' | 'mealHistory
   return [...rows.filter(row => row.daysSince !== null && row.daysSince >= 14).sort((a, b) => b.daysSince! - a.daysSince!),
     ...rows.filter(row => row.lastCooked === null)].slice(0, 3)
 }
-export function mealContext(data: Pick<Ledger, 'favoriteMeals' | 'mealHistory' | 'mealCatalogVersion' | 'mealPreferences'>, date: string, selectedDate?: string) {
+export function mealContext(data: Pick<Ledger, 'favoriteMeals' | 'mealHistory' | 'mealCatalogVersion' | 'mealPreferences'> & Partial<Pick<Ledger, 'household'>>, date: string, selectedDate?: string) {
   return {
     date,
     selectedDate: selectedDate ?? date,
+    family: { size: data.household?.size ?? 5, members: (data.household?.members ?? []).map(member => {
+      const day = selectedDate ?? date
+      const age = member.birthday ? Number(day.slice(0,4)) - Number(member.birthday.slice(0,4)) - Number(day.slice(5) < member.birthday.slice(5)) : member.age
+      return { age: age !== null && age >= 0 && age <= 120 ? age : null, gender: member.gender, appetite: member.appetite }
+    }) },
     preferences: data.mealPreferences ?? '',
     planned: [...(data.mealHistory ?? [])].filter(row => row.status === 'planned' && (row.date >= date || row.date === selectedDate))
       .sort((a, b) => Number(b.date === selectedDate) - Number(a.date === selectedDate) || a.date.localeCompare(b.date)).slice(0, 30)

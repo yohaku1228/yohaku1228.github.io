@@ -46,7 +46,7 @@ const ledgerSchema: z.ZodType<Ledger> = z.object({
   mealChats: z.record(day, z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(3000) })).max(60)).optional(),
   stores: z.array(z.string().trim().min(1).max(100)).max(100).refine(rows => new Set(rows.map(s => s.normalize('NFKC').toLowerCase())).size === rows.length).optional(),
   themeColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
-  household: z.object({ id, name: label, size: z.int().min(1).max(30), currency: z.literal('JPY') }),
+  household: z.object({ members: z.array(z.object({ id, label: z.string().max(40), age: z.int().min(0).max(120).nullable(), birthday: z.string().max(10), gender: z.enum(['', 'male', 'female', 'other']), appetite: z.enum(['small', 'normal', 'large']) })).max(30).optional(), id, name: label, size: z.int().min(1).max(30), currency: z.literal('JPY') }),
   users: records(z.object({ id, name: label, householdId: id })).length(2),
   accounts: records(z.object({ id, name: label, kind: z.enum(['main', 'annual']), openingBalances: z.record(month, integer) })),
   categories: records(z.object({ id, name: label, color: z.string().regex(/^#[0-9a-f]{6}$/i), allowance: z.boolean().optional() })),

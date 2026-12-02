@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { cloudEnabled, currentOwner, login, logout, pullLedger } from './cloud'
 import { existingDeviceLedger, useLedger } from './storage'
 import { CloudConflict } from './cloud-conflict'
-import { WeatherBadge } from './weather'
+import { HeaderDate, WeatherBadge } from './weather'
 import { Field, form, Panel } from './ui'
 
 export function CloudGate({ children }: { children: ReactNode }) {
@@ -62,7 +62,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   }, [owner, loaded])
   if (!cloudEnabled) return children
   if (owner && loaded === owner) return <>
-    <aside className="cloud-bar"><WeatherBadge /><div className="cloud-state">
+    <aside className="cloud-bar"><div className="header-context"><HeaderDate /><WeatherBadge /></div><div className="cloud-state">
       <span role="status">{status === 'saving' ? 'クラウドへ保存中…' : status === 'ready' ? 'クラウド保存' : status === 'conflict' ? '変更内容の確認が必要' : '再送を待っています'}</span>
       {status === 'error' && <button className="quiet" onClick={retry}>保存を再試行</button>}
       {status === 'conflict' && <button className="quiet" onClick={() => setShowConflict(v => !v)}>保存内容を確認</button>}

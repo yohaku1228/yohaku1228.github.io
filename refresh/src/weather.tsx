@@ -5,6 +5,20 @@ type Area = { lat: number; lon: number; label: string; gps?: boolean }
 type Forecast = { date: string; min: number; max: number; icon: string; nextIcon: string | null; text: string; place: string }
 const icons = { sun: Sun, cloud: Cloud, 'cloud-sun': CloudSun, rain: CloudRain, snow: CloudSnow, storm: CloudLightning, fog: CloudFog }
 const key = 'moneyflow:weather-area'
+export function HeaderDate() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const update = () => setNow(new Date())
+    const timer = window.setInterval(update, 60000)
+    window.addEventListener('focus', update); document.addEventListener('visibilitychange', update)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', update); document.removeEventListener('visibilitychange', update) }
+  }, [])
+  const options = { timeZone: 'Asia/Tokyo' }
+  return <time className="header-date" dateTime={now.toLocaleDateString('sv-SE', options)} aria-label={now.toLocaleDateString('ja-JP', { ...options, dateStyle: 'full' })}>
+    <strong>{now.toLocaleDateString('ja-JP', { ...options, month: 'numeric', day: 'numeric' })}</strong>
+    <span>{now.toLocaleDateString('ja-JP', { ...options, weekday: 'short' })}曜日</span>
+  </time>
+}
 function area(): Area | null { try { const value = JSON.parse(localStorage.getItem(key) ?? 'null'); return value && Number.isFinite(value.lat) && Number.isFinite(value.lon) ? value : null } catch { return null } }
 function choose(value: Area) { localStorage.setItem(key, JSON.stringify(value)); window.dispatchEvent(new Event('moneyflow:weather-area')) }
 async function gps() {

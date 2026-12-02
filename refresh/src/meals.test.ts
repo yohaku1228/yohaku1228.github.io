@@ -66,3 +66,5 @@ test('old custom catalogs receive additions once; udon aliases merge and deletio
  data.favoriteMeals=rows.filter(r=>r.id!=='karaage');data.mealCatalogVersion=2
  assert.equal(favoritesFor(data).some(r=>r.id==='karaage'),false)
 })
+
+test('family context ages on selected birthday and omits personal names and birthdays',()=>{const data=starter();data.household.size=1;data.household.members=[{id:'child',label:'秘密の名前',age:9,birthday:'2016-12-03',gender:'male',appetite:'large'}];assert.equal(mealContext(data,'2026-12-02').family.members[0].age,9);assert.equal(mealContext(data,'2026-12-02','2026-12-03').family.members[0].age,10);assert.equal(mealContext(data,'2026-12-02').family.size,1);assert.ok(!JSON.stringify(mealContext(data,'2026-12-02')).includes('秘密の名前'));assert.ok(!JSON.stringify(mealContext(data,'2026-12-02')).includes('2016-12-03'))})

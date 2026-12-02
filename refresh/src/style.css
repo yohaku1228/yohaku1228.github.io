@@ -389,3 +389,17 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .cloud-bar { background: color-mix(in srgb, var(--accent) 35%, #102338); }
 
 .sheet-save-status { padding: 8px 16px; margin: 0; color: var(--blue); background: var(--wash); font-size: 13px; }
+
+.header-context { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.header-date { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 62px; height: 62px; flex: 0 0 62px; border: 1px solid #ffffff55; border-radius: 14px; background: #ffffff12; color: #fff; text-align: center; font-variant-numeric: tabular-nums; }
+.header-date strong { font-size: 23px; font-weight: 800; line-height: 1.15; letter-spacing: -.04em; }
+.header-date span { font-size: 11px; line-height: 1.6; font-weight: 600; }
+.header-context .weather-badge { flex: 1; min-width: 0; }
+.header-context .weather-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 350px) { .header-context { gap: 7px; } .header-date { width: 56px; height: 56px; flex-basis: 56px; border-radius: 12px; } .header-date strong { font-size: 21px; } .cloud-state { max-width: 30%; font-size: 10px; } }
+
+.top-inner { justify-content: flex-end; }
+.family-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 16px; }
+.family-member { min-width: 0; border: 1px solid var(--line, #dce3ec); border-radius: 16px; padding: 16px; margin: 0; }
+.family-member legend { padding: 0 6px; font-weight: 700; }
+@media (max-width: 480px) { .family-member .fields { grid-template-columns: 1fr; } }

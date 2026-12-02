@@ -29,3 +29,5 @@ test('future dinner plans are accepted separately from actual history and bounde
  assert.equal(dinnerContext({...input,planned:Array(31).fill(input.planned[0])}),null)
  assert.equal(dinnerContext({...input,preferences:'x'.repeat(1001)}),null)
 })
+
+test('family counts and appetites are passed and invalid ages rejected',()=>{const data={date:'2026-12-02',favorites:[],recent:[],family:{size:2,members:[{age:10,gender:'male',appetite:'large'}]}};assert.match(dinnerContext(data),/"size":2/);assert.match(dinnerContext(data),/"age":10/);assert.equal(dinnerContext({...data,family:{...data.family,members:[{age:-1,gender:'male',appetite:'large'}]}}),null)})

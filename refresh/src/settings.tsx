@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { addMonths, activeFixed, annualSummary, monthly, sum, yen } from './finance'
-import type { Ledger, Month } from './model'
+import type { FamilyMember, Ledger, Month } from './model'
+import { confirmSave } from './save-feedback'
 import { useLedger } from './storage'
 import { Amount, BudgetRow, Field, form, num, Panel, Stat, str, uid, type Save } from './ui'
 
@@ -20,10 +21,7 @@ export function Settings({ data, save, section = 'all' }: { data: Ledger; save: 
       </form>
     </Panel>}
     {section !== 'categories' && <Panel title="家計の基本設定">
-      <form onSubmit={form(fields => save(old => ({ ...old, household: { ...old.household, name: str(fields, 'name'), size: num(fields, 'size') } })))}>
-        <div className="fields"><Field label="表示名"><input name="name" defaultValue={data.household.name} maxLength={100} required /></Field><Field label="家族の人数"><input name="size" type="number" min="1" max="30" defaultValue={data.household.size} required /></Field></div>
-        <div className="actions"><button className="primary">設定を保存</button></div>
-      </form>
+      <FamilySettings data={data} save={save} />
       <p className="hint">iPhoneのSafariで共有 → ホーム画面に追加を選びます。「ウェブアプリとして開く」が表示されたらオンにします。初回はオンラインで開いてください。</p>
     </Panel>}
   </div>
@@ -65,4 +63,20 @@ export function ErrorNotice() {
   const error = useLedger(s => s.error)
   const report = useLedger(s => s.report)
   return error ? <div className="error" role="alert"><span>{error}</span><button className="quiet" onClick={() => report('')}>閉じる</button></div> : null
+}
+
+function FamilySettings({ data, save }: { data: Ledger; save: Save }) {
+ const blank = (i: number): FamilyMember => ({ id: uid(), label: i === 0 ? 'パパ' : i === 1 ? 'ママ' : '子ども' + (i - 1), age: null, birthday: '', gender: '', appetite: 'normal' })
+ const [members, setMembers] = useState<FamilyMember[]>(() => data.household.members ?? Array.from({length:data.household.size},(_,i)=>blank(i)))
+ const [busy,setBusy] = useState(false), [message,setMessage] = useState('')
+ const update = (index:number,patch:Partial<FamilyMember>)=>setMembers(rows=>rows.map((row,i)=>i===index?{...row,...patch}:row))
+ return <form onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setMessage('保存中…');const ok=await confirmSave(save,old=>({...old,household:{...old.household,size:members.length,members}}));setMessage(ok?'クラウドに保存しました':'保存できませんでした。入力内容は残しています。');setBusy(false)}}><fieldset disabled={busy} className="family-fields">
+ <Field label="家族の人数"><input type="number" min="1" max="30" required value={members.length} onChange={e=>{const size=Number(e.target.value);if(Number.isInteger(size)&&size>=1&&size<=30)setMembers(rows=>Array.from({length:size},(_,i)=>rows[i]??blank(i)))}} /></Field>
+ {members.map((m,i)=><fieldset className="family-member" key={m.id}><legend>{i+1}人目</legend><div className="fields">
+ <Field label="呼び名"><input value={m.label} maxLength={40} onChange={e=>update(i,{label:e.target.value})} /></Field>
+ <Field label="性別"><select value={m.gender} onChange={e=>update(i,{gender:e.target.value as FamilyMember['gender']})}><option value="">未設定</option><option value="male">男性</option><option value="female">女性</option><option value="other">その他</option></select></Field>
+ <Field label="誕生日（任意）"><input type="date" min="1900-01-01" max={new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'})} value={m.birthday} onChange={e=>update(i,{birthday:e.target.value})} /></Field>
+ {!m.birthday&&<Field label="年齢（誕生日なしでも入力可）"><input type="number" min="0" max="120" value={m.age??''} onChange={e=>update(i,{age:e.target.value===''?null:Number(e.target.value)})} /></Field>}
+ <Field label="食べる量"><select value={m.appetite} onChange={e=>update(i,{appetite:e.target.value as FamilyMember['appetite']})}><option value="small">少なめ</option><option value="normal">ふつう</option><option value="large">多め</option></select></Field>
+ </div></fieldset>)}<p className="hint">誕生日から年齢を自動計算します。献立AIには人数・年齢・性別・食べる量を伝え、材料の分量に反映します。</p><button className="primary">{busy?'保存中…':'家族情報を保存'}</button><p role="status">{message}</p></fieldset></form>
 }

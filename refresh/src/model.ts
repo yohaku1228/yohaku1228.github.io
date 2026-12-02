@@ -2,7 +2,8 @@ export type Yen = number
 export type Month = string
 export type Day = string
 export type Id = string
-export interface Household { id: Id; name: string; size: number; currency: 'JPY' }
+export interface FamilyMember { id: Id; label: string; age: number | null; birthday: string; gender: '' | 'male' | 'female' | 'other'; appetite: 'small' | 'normal' | 'large' }
+export interface Household { members?: FamilyMember[]; id: Id; name: string; size: number; currency: 'JPY' }
 export interface User { id: Id; name: string; householdId: Id }
 export interface Account { id: Id; name: string; kind: 'main' | 'annual'; openingBalances: Record<Month, Yen> }
 export interface Income {
