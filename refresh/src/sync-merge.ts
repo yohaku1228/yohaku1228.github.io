@@ -7,7 +7,7 @@ const keyed: Record<string, (v: any) => string> = Object.fromEntries(['users','a
 keyed.budgets = v => v.month
 keyed.mealShopping = v => v.date
 keyed.weeklyBudgets = v => v.month + ':' + v.start + ':' + v.categoryId
-const titles: Record<string, string> = { household:'家計',accounts:'口座',categories:'支出項目',incomes:'収入',fixed:'固定費',transactions:'支出',payments:'支払方法',annual:'サブ口座',annualActuals:'サブ口座の記録',defaultBudget:'変動費予算',budgets:'月の予算',monthlyCardAmounts:'カード利用額',stores:'店舗',themeColor:'テーマ',mealHistory:'晩ごはん',mealShopping:'買い物メモ',mealPreferences:'家族の好み',amount:'金額',accountId:'口座',cardPaymentId:'カード',cashPaymentId:'現金払い',name:'名前',memo:'メモ',actual:'確定額',forecast:'見込み額',date:'日付' }
+const titles: Record<string, string> = { listOrder:'並び順',mealChats:'AIの会話',entryDefaults:'前回の入力',checked:'購入済みチェック',household:'家計',accounts:'口座',categories:'支出項目',incomes:'収入',fixed:'固定費',transactions:'支出',payments:'支払方法',annual:'サブ口座',annualActuals:'サブ口座の記録',defaultBudget:'変動費予算',budgets:'月の予算',monthlyCardAmounts:'カード利用額',stores:'店舗',themeColor:'テーマ',mealHistory:'晩ごはん',mealShopping:'買い物メモ',mealPreferences:'家族の好み',amount:'金額',accountId:'口座',cardPaymentId:'カード',cashPaymentId:'現金払い',name:'名前',memo:'メモ',actual:'確定額',forecast:'見込み額',date:'日付' }
 export function mergeLedgers(base: Ledger | undefined, local: Ledger, remote: Ledger, choices: Record<string, 'local' | 'remote'> = {}) {
  const conflicts: SyncConflict[] = []
  function merge(b: unknown, l: unknown, r: unknown, path: string[], context: string): unknown {

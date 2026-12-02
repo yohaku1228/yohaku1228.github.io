@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { Ledger, FavoriteMeal, MealRecord } from './model'
-import { favoritesFor, mealContext, mealOverview, normalizeMealId } from './meals'
+import { favoritesFor, mealContext, normalizeMealId } from './meals'
 import { daysInMonth, foodWeek, monthly, monthOf, today } from './finance'
 import { Field, Panel, SwipeRow, form, str, uid, type Save } from './ui'
+import { ReorderList } from './reorder'
+import { confirmSave } from './save-feedback'
 import { FoodChat } from './food-chat'
 import { FlyerViewerButton } from './FlyerViewerButton'
 import { ShoppingMemo } from './shopping-memo'
@@ -21,7 +23,6 @@ export function DinnerCalendar({ data, month, save }: { data: Ledger; month: str
   const registrationStatus = selected < date ? 'cooked' : selected > date ? 'planned' : entryStatus
   const favorites = favoritesFor(data)
   const history = data.mealHistory ?? []
-  const overview = mealOverview(data, date)
   const records = history.filter(row => row.date === selected)
   const first = new Date(month + '-01T00:00:00Z').getUTCDay()
   const totals = monthly(data, monthOf(date))
@@ -70,9 +71,9 @@ export function DinnerCalendar({ data, month, save }: { data: Ledger; month: str
       {notice && <p className="hint" role="status">{notice}</p>}
     </Panel>
     <Panel title="献立買い物AI">
-      {cloudEnabled && <FoodChat key={selected} snapshot={snapshot} meals={mealContext(data, date, selected)} dinnerMode onSaveAnswer={saveShopping} />}
+      {cloudEnabled && <FoodChat key={selected} snapshot={snapshot} meals={mealContext(data, date, selected)} dinnerMode conversationKey={data.household.id + ':' + selected} history={data.mealChats?.[selected]} onHistory={messages => confirmSave(save, old => ({ ...old, mealChats: { ...old.mealChats, [selected]: messages } }))} onSaveAnswer={saveShopping} />}
     </Panel>
-    <ShoppingMemo key={selected} date={selected} householdId={data.household.id} savedText={shopping?.text ?? ''} save={save} request={memoRequest} />
+    <ShoppingMemo key={selected} date={selected} householdId={data.household.id} savedText={shopping?.text ?? ''} checked={shopping?.checked ?? []} save={save} request={memoRequest} />
     <details className="panel"><summary>家族の好み・食べる量</summary>
       <form onSubmit={form(fields => { if (save(old => ({ ...old, mealPreferences: str(fields, 'preferences') }))) setNotice('家族の好みを保存しました。') })}>
         <Field label="好み・苦手・食べる量・買い物のルール"><textarea className="meal-shopping-input" name="preferences" rows={4} maxLength={1000} defaultValue={data.mealPreferences ?? ''} placeholder="例：鶏肉は多め。辛さ控えめ。からあげは人気。" /></Field>
@@ -81,9 +82,9 @@ export function DinnerCalendar({ data, month, save }: { data: Ledger; month: str
       <p className="hint">保存した好みや料理へのメモを、AIが次の提案で参照します。</p>
     </details>
     <details className="panel"><summary>定番料理を追加・編集</summary>
-      <ul className="rows">{overview.map(item => <SwipeRow key={item.id} label={item.name + 'の定番登録'} onRemove={() => {
+      <ReorderList items={favorites} id={item => item.id} label={item => item.name} onReorder={items => confirmSave(save, old => ({ ...old, favoriteMeals: items, mealCatalogVersion: 2, listOrder: { ...old.listOrder, meals: items.map(item => item.id) } }))} render={item => <SwipeRow as="div" key={item.id} label={item.name + 'の定番登録'} onRemove={() => {
         if (save(old => ({ ...old, mealCatalogVersion: 2, favoriteMeals: favoritesFor(old).filter(row => row.id !== item.id) }))) setEditingFavorite(null)
-      }}><div className="meal-record"><b>{item.name}</b>{item.notes && <small>{item.notes}</small>}</div><button className="quiet" onClick={() => setEditingFavorite(item)}>編集</button></SwipeRow>)}</ul>
+      }}><div className="meal-record"><b>{item.name}</b>{item.notes && <small>{item.notes}</small>}</div><button className="quiet" onClick={() => setEditingFavorite(item)}>編集</button></SwipeRow>} />
       <form key={editingFavorite?.id ?? favorites.length} onSubmit={form(fields => {
         const item = { id: editingFavorite?.id ?? uid(), name: str(fields, 'name'), notes: str(fields, 'notes') }
         if (save(old => ({ ...old, mealCatalogVersion: 2, favoriteMeals: editingFavorite ? favoritesFor(old).map(row => row.id === item.id ? item : row) : [...favoritesFor(old), item] }))) setEditingFavorite(null)

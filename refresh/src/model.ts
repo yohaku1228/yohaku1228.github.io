@@ -46,6 +46,9 @@ export interface RecipeSuggestion { id: Id; servings: number; name: string; esti
 export interface FavoriteMeal { id: Id; name: string; notes: string }
 export interface MealRecord { id: Id; mealId: Id; name: string; date: Day; note?: string; status?: 'planned' | 'cooked' }
 export interface Ledger {
+  listOrder?: Record<string, string[]>
+  entryDefaults?: { store: string; categoryId: string }
+  mealChats?: Record<string, { role: 'user' | 'assistant'; content: string }[]>
   stores?: string[]
   themeColor?: string
   household: Household; users: User[]; accounts: Account[]; categories: Category[]
@@ -61,7 +64,7 @@ export interface Ledger {
   mealHistory?: MealRecord[]
   mealCatalogVersion?: 2
   mealPreferences?: string
-  mealShopping?: { date: Day; text: string }[]
+  mealShopping?: { date: Day; text: string; checked?: string[] }[]
 }
 export interface LegacyArchive {
   months: Record<Month, {

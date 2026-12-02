@@ -41,6 +41,9 @@ const legacyMonths = z.record(month, z.object({
 const legacyArchiveSchema = z.object({ months: legacyMonths, rakutenCount: z.int().nonnegative() })
 
 const ledgerSchema: z.ZodType<Ledger> = z.object({
+  listOrder: z.record(z.string().max(100), z.array(id).max(3000)).optional(),
+  entryDefaults: z.object({ store: z.string().max(100), categoryId: id }).optional(),
+  mealChats: z.record(day, z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().max(3000) })).max(60)).optional(),
   stores: z.array(z.string().trim().min(1).max(100)).max(100).refine(rows => new Set(rows.map(s => s.normalize('NFKC').toLowerCase())).size === rows.length).optional(),
   themeColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
   household: z.object({ id, name: label, size: z.int().min(1).max(30), currency: z.literal('JPY') }),
@@ -81,7 +84,7 @@ const ledgerSchema: z.ZodType<Ledger> = z.object({
   mealHistory: records(z.object({ id, mealId: id, name: label.max(80), date: day, note: z.string().max(300).optional(), status: z.enum(['planned', 'cooked']).optional() })).max(3000).optional(),
   mealCatalogVersion: z.literal(2).optional(),
   mealPreferences: z.string().max(1000).optional(),
-  mealShopping: z.array(z.object({ date: day, text: z.string().max(5000) })).refine(rows => new Set(rows.map(row => row.date)).size === rows.length).optional(),
+  mealShopping: z.array(z.object({ date: day, text: z.string().max(5000), checked: z.array(z.string().max(5000)).max(3000).optional() })).refine(rows => new Set(rows.map(row => row.date)).size === rows.length).optional(),
 }).refine(data => {
   const accounts = new Set(data.accounts.map(a => a.id))
   const categories = new Set(data.categories.map(c => c.id))
@@ -145,6 +148,7 @@ interface Store {
   startCloud(owner: string, row: { ledger: unknown; revision: number } | null): void
   stopCloud(): void
   retryCloud(): void
+  refreshCloud(): Promise<void>
   syncConflicts: SyncConflict[]
   resolveCloud(choices: Record<string, 'local' | 'remote'>): void
 }
@@ -229,6 +233,17 @@ export const useLedger = create<Store>((set, get) => {
       set({ ledger, cloudStatus: 'local', error: '', syncConflicts: [] })
     },
     retryCloud() { void flush() },
+    async refreshCloud() {
+      const active = cloud
+      if (!active || active.pending || get().cloudStatus !== 'ready') return
+      try {
+        const row = await pullLedger()
+        if (cloud !== active || active.pending || get().cloudStatus !== 'ready' || !row || row.revision <= active.revision) return
+        const remote = ledgerSchema.parse(row.ledger)
+        active.base = remote; active.revision = row.revision; ledger = remote
+        set({ ledger })
+      } catch { /* Keep the displayed copy; saves still report their own failures. */ }
+    },
     resolveCloud(choices) {
       if(!cloud||!resolution)return
       const merged=mergeLedgers(resolution.base,resolution.local,resolution.remote,choices)

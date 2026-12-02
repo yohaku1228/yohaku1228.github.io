@@ -1,10 +1,14 @@
-import { useLayoutEffect, useState } from 'react'
+import { useMemo, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut } from 'lucide-react'
 import { Accounts, accountTitles, type AccountView } from './accounts'
+import { WeatherSettings } from './weather'
 import { CloudGate } from './cloud-gate'
 import { cloudEnabled } from './cloud'
 import { MonthlyAllocation } from './monthly-allocation'
+import { ReorderList } from './reorder'
+import { orderedLedger } from './order'
+import { confirmSave } from './save-feedback'
 import { SaveFeedback } from './save-feedback'
 import { ThemeSettings } from './theme-settings'
 import { StoreSettings } from './store-settings'
@@ -27,12 +31,12 @@ const tabs = [
   { id: 'records', name: '記録', icon: PencilLine },
   { id: 'more', name: '設定', icon: Settings2 },
 ] as const
-type View = typeof tabs[number]['id'] | 'planning' | 'fixed' | 'budget'  | 'dinner' | 'accounts' | 'analysis' | 'settings' | 'theme' | 'stores' | 'categories' | 'fixed-settings' | 'variable-settings'
+type View = typeof tabs[number]['id'] | 'planning' | 'fixed' | 'budget'  | 'dinner' | 'accounts' | 'analysis' | 'settings' | 'theme' | 'stores' | 'categories' | 'fixed-settings' | 'variable-settings' | 'weather'
 const budgetSections = [
   { id: 'planning', label: '収入' }, { id: 'fixed', label: '固定費' }, { id: 'budget', label: '変動費予算' },
 ] as const
 const titles: Record<View, string> = {
-  home: '今月の家計', planning: '予算', records: '支出の記録・履歴', fixed: '固定費', budget: '変動費予算', add: '支出を追加',
+  weather: '天気・地域', home: '今月の家計', planning: '予算', records: '支出の記録・履歴', fixed: '固定費', budget: '変動費予算', add: '支出を追加',
   dinner: '献立', more: '設定', accounts: '口座と振込', analysis: '家計の分析', settings: '家計の基本設定', theme: 'テーマ', stores: '店舗', categories: '支出項目', 'fixed-settings': '固定費の追加・編集', 'variable-settings': '変動費の追加・編集',
 }
 
@@ -78,7 +82,7 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
     </Panel>}
     <Panel title="今月の変動費">
       <div className="stats"><Stat label="変動費の予算" value={totals.allocated || null} /><Stat label="使用した金額" value={totals.spent} /><Stat label="変動費予算の残り" value={totals.allocated ? totals.remaining : null} /></div>
-      <div className="variable-breakdown">{data.categories.filter(c => totals.budget.amounts[c.id] || totals.categorySpend[c.id]).map(c => <CategoryDetails key={month + c.id} data={data} month={month} category={c} cap={totals.budget.amounts[c.id] ?? 0} used={totals.categorySpend[c.id] ?? 0} />)}</div>
+      <div className="variable-breakdown"><ReorderList items={data.categories.filter(c => totals.budget.amounts[c.id] || totals.categorySpend[c.id])} id={c => c.id} label={c => c.name} onReorder={items => confirmSave(save, old => ({ ...old, listOrder: { ...old.listOrder, categories: [...items.map(c => c.id), ...old.categories.filter(c => !items.some(i => i.id === c.id)).map(c => c.id)] } }))} render={c => <CategoryDetails key={month + c.id} data={data} month={month} category={c} cap={totals.budget.amounts[c.id] ?? 0} used={totals.categorySpend[c.id] ?? 0} />} /></div>
       {!totals.allocated && !totals.spent && <p className="empty">予算を設定すると、カテゴリー別の残額が表示されます。</p>}
       <button className="quiet" onClick={() => go('budget')}>変動費予算を編集 <ArrowRight size={16} /></button>
     </Panel>
@@ -91,7 +95,8 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
 }
 
 function App() {
-  const data = useLedger(s => s.ledger)
+  const rawData = useLedger(s => s.ledger)
+  const data = useMemo(() => orderedLedger(rawData), [rawData])
   const save = useLedger(s => s.update)
   const saving = useLedger(s => s.cloudStatus === 'saving')
   useLayoutEffect(() => { const color = data.themeColor ?? defaultTheme; applyTheme(color); cacheTheme(color) }, [data.themeColor])
@@ -133,7 +138,7 @@ function App() {
         <button className="primary" onClick={() => go('add')}><Plus size={17} /> 買い物を追加</button>
       </div>}
       {(view === 'records' || view === 'add') && <Records key={view + month} mode={view === 'add' ? 'add' : 'history'} data={data}
-        month={month} save={save} editing={editing} setEditing={setEditing} setMonth={setMonth} />}
+        month={month} save={save} editing={editing} setEditing={setEditing} setMonth={setMonth} onClose={() => go('home')} />}
       {view === 'dinner' && <DinnerCalendar key={month} data={data} month={month} save={save} />}
       {view === 'accounts' && <Accounts key={accountMode} data={data} month={month} save={save} mode={accountMode} openIncome={() => go('planning')} openFixed={() => go('fixed')} openRecords={() => go('records')} />}
       {view === 'fixed-settings' && <Planning key={month} data={data} month={month} save={save} section="fixed" openBudget={() => go('variable-settings')} />}
@@ -141,6 +146,7 @@ function App() {
       {view === 'analysis' && <Analysis data={data} month={month} />}
       {view === 'stores' && <StoreSettings data={data} save={save} />}
       {view === 'categories' && <Settings data={data} save={save} section="categories" />}
+      {view === 'weather' && <WeatherSettings />}
       {view === 'theme' && <ThemeSettings data={data} save={save} />}
       {view === 'settings' && <Settings data={data} save={save} section="household" />}
       {view === 'more' && <div className="stack">
@@ -157,9 +163,11 @@ function App() {
           ] },
 
           { title: 'その他', items: [
+            { icon: Landmark, label: '天気・地域', detail: '現在地・手動で地域を設定', open: () => go('weather') },
             { icon: Palette, label: 'テーマ', detail: 'サイトのカラーを変更', open: () => go('theme') },
             { icon: Settings2, label: '家計の基本設定', detail: '家計の名前・家族の人数', open: () => go('settings') },
             { icon: BarChart3, label: '家計の分析', detail: '支出の推移・貯蓄の見通し', open: () => go('analysis') },
+            { icon: LogOut, label: 'ログアウト', detail: 'この端末からログアウト', open: () => { if (window.confirm('ログアウトしますか？')) window.dispatchEvent(new Event('moneyflow:logout')) } },
           ] },
         ].map(group => <section className="menu-section" key={group.title}>
           <h2>{group.title}</h2>

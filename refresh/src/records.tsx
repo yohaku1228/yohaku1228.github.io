@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { activeFixed, debitDate, monthOf, onDay, sum, today, transactionAmount, yen } from './finance'
 import type { Day, Ledger, Month, Transaction, TransactionItem } from './model'
 import { Amount, Field, form, Money, Panel, str, SwipeRow, uid, type Save } from './ui'
 
+import { PurchaseSheet } from './purchase-sheet'
+import { confirmSave } from './save-feedback'
 import { storesFor } from './stores'
 import { SpendingCalendar } from './spending-calendar'
 import { expenseRecords, recordAmount } from './expense-records'
 
-function QuickPurchase({ categories, stores, current }: { categories: Ledger['categories']; stores: string[]; current?: Transaction }) {
-  const [category, setCategory] = useState(current?.items[0].categoryId ?? 'food')
-  const [store, setStore] = useState(current?.merchant ? stores.includes(current.merchant) ? 'named:' + current.merchant : 'other' : '')
+function QuickPurchase({ categories, stores, current, defaults }: { categories: Ledger['categories']; stores: string[]; current?: Transaction; defaults?: Ledger['entryDefaults'] }) {
+  const [category, setCategory] = useState(current?.items[0].categoryId ?? (categories.some(c => c.id === defaults?.categoryId) ? defaults!.categoryId : 'food'))
+  const previousStore = current?.merchant ?? defaults?.store
+  const [store, setStore] = useState(previousStore ? stores.includes(previousStore) ? 'named:' + previousStore : 'other' : '')
   return <>
     <Field label="変動費の項目"><select aria-label="変動費の項目" name="category" value={category} onChange={event => setCategory(event.target.value)}>
       {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -20,7 +23,7 @@ function QuickPurchase({ categories, stores, current }: { categories: Ledger['ca
         {stores.map(name => <option key={name} value={'named:' + name}>{name}</option>)}
         <option value="other">その他（手入力）</option>
       </select></Field>
-      {store === 'other' && <Field label="店舗名"><input name="merchant" defaultValue={current && !stores.includes(current.merchant) ? current.merchant : ''} required maxLength={100} /></Field>}
+      {store === 'other' && <Field label="店舗名"><input name="merchant" defaultValue={previousStore && !stores.includes(previousStore) ? previousStore : ''} required maxLength={100} /></Field>}
     </div>
     <div className="purchase-total">
       <Field label="支払合計（税込・円）"><Money name="amount" value={current ? transactionAmount(current) : undefined} negative /></Field>
@@ -55,11 +58,15 @@ function PurchaseLines({ categories, items }: { categories: Ledger['categories']
   </div>
 }
 
-export function Records({ data, month, save, mode, editing, setEditing, setMonth }: {
+export function Records({ data, month, save, mode, editing, setEditing, setMonth, onClose }: {
   data: Ledger; month: Month; save: Save; mode: 'add' | 'history'; editing: string | null
-  setEditing: (id: string | null) => void; setMonth: (month: Month) => void
+  setEditing: (id: string | null) => void; setMonth: (month: Month) => void; onClose?: () => void
 }) {
+  const [entryId] = useState(uid)
+  const [itemId] = useState(uid)
   const [formVersion, setFormVersion] = useState(0)
+  const [undo, setUndo] = useState<{ transaction: Transaction; receipt?: Ledger['receipts'][number] } | null>(null)
+  useEffect(() => { if (!undo) return; const timer = window.setTimeout(() => setUndo(null), 8000); return () => window.clearTimeout(timer) }, [undo])
   const [saved, setSaved] = useState(false)
   const [selection, setSelection] = useState<{ month: string; day: string | null }>({ month, day: null })
   const selectedDay = selection.month === month ? selection.day : null
@@ -76,25 +83,26 @@ export function Records({ data, month, save, mode, editing, setEditing, setMonth
     payment.id !== cash.id && !cards.some(card => card.id === payment.id))
   const monthlyRows = expenseRecords(data, month, category)
   const rows = expenseRecords(data, month, category, selectedDay)
-  function remove(transaction: Transaction) {
-    if (!window.confirm('この支出記録を削除しますか？')) return
-    save(old => {
+  async function remove(transaction: Transaction) {
+    const receipt = data.receipts.find(row => row.id === transaction.receiptId)
+    if (await confirmSave(save, old => {
       if (old.settled.includes(billId(old, transaction))) throw new Error('引落済みです。口座画面で確認を外してから編集してください。')
       const transactions = old.transactions.filter(t => t.id !== transaction.id)
       const receipts = transaction.receiptId && !transactions.some(t => t.receiptId === transaction.receiptId)
         ? old.receipts.filter(receipt => receipt.id !== transaction.receiptId) : old.receipts
       return { ...old, transactions, receipts }
-    })
+    })) setUndo({ transaction, receipt })
   }
   return <div className="stack">
+    {undo && <div className="undo-notice" role="status">記録を削除しました。<button className="quiet" onClick={async () => { const entry = undo; if (await confirmSave(save, old => ({ ...old, transactions: old.transactions.some(row => row.id === entry.transaction.id) ? old.transactions : [...old.transactions, entry.transaction], receipts: entry.receipt && !old.receipts.some(row => row.id === entry.receipt!.id) ? [...old.receipts, entry.receipt] : old.receipts }))) setUndo(null) }}>元に戻す</button></div>}
     {mode === 'history' && <>
       <SpendingCalendar month={month} rows={monthlyRows} selected={selectedDay} category={category} onSelect={day => { setSelection({ month, day }); if (day === null) setCategoryFilter({ month, value: '' }); setEditing(null); setSaved(false) }} />
       <Field label="項目で絞り込み"><select aria-label="項目で絞り込み" value={category} onChange={event => { setCategoryFilter({ month, value: event.target.value }); setEditing(null) }}><option value="">すべての項目</option>{data.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
     </>}
     {saved && <p className="save-success" role="status">支出を保存しました。</p>}
-    {(mode === 'add' || current) && <section className="panel">
+    {(mode === 'add' || current) && <PurchaseSheet title={current ? '支出を編集' : '支出を追加'} onClose={() => { setEditing(null); if (mode === 'add') onClose?.() }}><section className="panel">
       {current && <h2>支出を編集</h2>}
-      <form className={mode === 'add' ? 'quick-entry' : undefined} key={(current?.id ?? month) + formVersion} onSubmit={form(fields => {
+      <form className={mode === 'add' ? 'quick-entry' : undefined} key={(current?.id ?? month) + formVersion} onSubmit={form(async fields => {
         const categories = fields.getAll('category').map(String)
         const date = str(fields, 'date')
         const paymentId = str(fields, 'payment')
@@ -113,12 +121,12 @@ export function Records({ data, month, save, mode, editing, setEditing, setMonth
           amount: amounts[index],
           discount: discounts[index],
         })) : [{
-          id: current?.items[0].id ?? uid(),
+          id: current?.items[0].id ?? itemId,
           name: current?.items[0].name === current?.merchant ? merchant : current?.items[0].name ?? merchant,
           categoryId: categories[0], quantity: 1, amount: amounts[0], discount: 0,
         }]
         const record: Transaction = {
-          id: current?.id ?? uid(), date, merchant, paymentId, fixedExpenseId,
+          id: current?.id ?? entryId, date, merchant, paymentId, fixedExpenseId,
           memo: str(fields, 'memo'), personal: fields.has('personal'),
           items,
           externalTax: Number(fields.get('external-tax')) || undefined,
@@ -132,7 +140,7 @@ export function Records({ data, month, save, mode, editing, setEditing, setMonth
           (detailed || (t.items.length === 1 && t.items[0].categoryId === items[0].categoryId)) &&
           transactionAmount(t) === transactionAmount(record))
         if (duplicate && !window.confirm('同日・同じ店舗・同じ金額の記録があります。別の支出として保存しますか？')) return
-        if (save(old => {
+        if (await confirmSave(save, old => {
           if (items.some(item => item.discount > Math.max(0, item.amount))) {
             throw new Error('割引は各明細の金額以下にしてください。返金の割引は0円です。')
           }
@@ -152,18 +160,19 @@ export function Records({ data, month, save, mode, editing, setEditing, setMonth
           if (old.settled.includes(billId(old, record)) || (current && old.settled.includes(billId(old, current)))) {
             throw new Error('対象のカード引落は確認済みです。口座画面で引落済みを外してから編集してください。')
           }
-          return { ...old, transactions: [...old.transactions.filter(t => t.id !== record.id), record] }
+          return { ...old, entryDefaults: { store: merchant, categoryId: items[0].categoryId }, transactions: [...old.transactions.filter(t => t.id !== record.id), record] }
         })) {
           setSaved(true)
           window.scrollTo(0, 0)
           setEditing(null)
           setMonth(monthOf(date))
           setFormVersion(v => v + 1)
+          if (mode === 'add') onClose?.()
         }
       })}>
-        {!detailed && <QuickPurchase categories={data.categories} stores={stores} current={current} />}
+        {!detailed && <QuickPurchase categories={data.categories} stores={stores} current={current} defaults={data.entryDefaults} />}
         <div className="fields purchase-meta">
-          <Field label="利用日"><input type="date" name="date" required defaultValue={current?.date ?? (monthOf(today()) === month ? today() : onDay(month, 1))} /></Field>
+          <Field label="利用日"><input type="date" name="date" required defaultValue={current?.date ?? today()} /></Field>
           {detailed && <Field label="店舗名"><input name="merchant" defaultValue={current?.merchant} required maxLength={100} /></Field>}
           <Field label="支払方法"><select aria-label="支払方法" name="payment" defaultValue={current?.paymentId ?? cards[0]?.id ?? cash.id}>
             {cards.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
@@ -185,11 +194,11 @@ export function Records({ data, month, save, mode, editing, setEditing, setMonth
         </details>
         <div className="actions"><button className="primary">支出を保存</button>{current && <button type="button" className="quiet" onClick={() => setEditing(null)}>取消</button>}</div>
       </form>
-    </section>}
+    </section></PurchaseSheet>}
     {mode === 'history' && <Panel title={selectedDay ? selectedDay.replaceAll('-', '/') + ' の明細' : category ? (data.categories.find(item => item.id === category)?.name ?? '') + 'の明細（今月）' : '今月すべての明細'}>
       <div className="record-total"><span>{rows.length}件の記録合計</span><strong><Amount value={sum(rows.map(row => recordAmount(row, category)))} /></strong></div>
       {rows.length === 0 && <p className="empty">まだ支出がありません。</p>}
-      <ul className="rows">{rows.map(t => <SwipeRow key={t.id} label={t.merchant} onRemove={() => remove(t)}>
+      <ul className="rows">{rows.map(t => <SwipeRow key={t.id} label={t.merchant} onRemove={() => void remove(t)} onActivate={() => { setEditing(t.id) }}>
         <span><b>{t.merchant}</b><small>{t.date} ・ {t.items.length > 1 ? `${t.items.length}明細` : data.categories.find(c => c.id === t.items[0].categoryId)?.name}{t.personal ? ' ・ 個人' : ''}</small>{t.memo && <small>{t.memo}</small>}</span>
         <Amount value={recordAmount(t, category)} /><button className="quiet" onClick={() => { setEditing(t.id); window.scrollTo(0, 0) }}>編集</button>
       </SwipeRow>)}</ul>

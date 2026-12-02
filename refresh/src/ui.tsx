@@ -30,11 +30,11 @@ export function Stat({ label, value, detail }: { label: string; value: number | 
   return <div className="stat"><span>{label}</span><strong>{value === null ? '未設定' : <Amount value={value} />}</strong>{detail && <small>{detail}</small>}</div>
 }
 
-export function SwipeRow({ children, label, onRemove, after }: { children: ReactNode; label: string; onRemove: () => void; after?: ReactNode }) {
+export function SwipeRow({ children, label, onRemove, after, as: Tag = 'li', onActivate }: { children: ReactNode; label: string; onRemove: () => void; after?: ReactNode; as?: 'li' | 'div'; onActivate?: () => void }) {
   const [open, setOpen] = useState(false)
   const start = useRef<{ x: number; y: number } | null>(null)
   const actionId = useId()
-  return <li className="swipe-row" data-open={open}
+  return <Tag onClick={event => { if (onActivate && !(event.target instanceof Element && event.target.closest('button,input,textarea,select,a,label'))) onActivate() }} tabIndex={onActivate ? 0 : undefined} onKeyDown={event => { if (event.target === event.currentTarget && event.key === 'Enter') onActivate?.() }} className="swipe-row" data-open={open}
     onTouchStart={event => {
       const touch = event.touches[0]
       const control = event.target instanceof Element && event.target.closest('button, input, textarea, select, a, label')
@@ -57,7 +57,7 @@ export function SwipeRow({ children, label, onRemove, after }: { children: React
     {after}
     <button type="button" id={actionId} className="swipe-delete" aria-label={label + 'を削除'} hidden={!open}
       onClick={() => { setOpen(false); onRemove() }}>削除</button>
-  </li>
+  </Tag>
 }
 export function BudgetRow({ category, cap, used }: { category: Category; cap: number; used: number }) {
   const ratio = cap ? Math.round(used / cap * 100) : 0

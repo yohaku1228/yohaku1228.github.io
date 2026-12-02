@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ReorderList } from './reorder'
 import { confirmSave } from './save-feedback'
 import { activeFixed, addMonths, budgetFor, foodWeek, monthly, onDay, today, yen } from './finance'
 import type { FixedExpense, Income, Ledger, Month } from './model'
@@ -17,7 +18,6 @@ export function Planning({ data, month, save, section, openBudget, fixedEditorId
   const incomes = data.incomes.filter(i => i.date.startsWith(month))
   const income = incomes.find(i => i.id === editingIncome)
   const fixed = data.fixed.find(i => i.id === editingFixed)
-  const fixedCard = data.payments.find(p => p.id === fixed?.cardPaymentId)
   const week = foodWeek(data, month, today())
   const previous = addMonths(month, -1)
   const previousIncome = data.incomes.filter(i => i.date.startsWith(previous) && (i.route === 'deposit' || i.route === 'budget'))
@@ -103,10 +103,10 @@ export function Planning({ data, month, save, section, openBudget, fixedEditorId
       <div className="stats"><Stat label="今月の収入（見込みを含む）" value={totals.income} /><Stat label="確定した収入" value={incomes.reduce((total, item) => total + (item.actual ?? 0), 0)} /></div>
       {incomes.length > 0 ? <>
         <p className="hint">左にスワイプ、または「…」で削除できます。</p>
-        <ul className="rows">{incomes.map(item => <SwipeRow key={item.id} label={item.label} onRemove={() => removeIncome(item)} after={editingIncome === item.id ? incomeEditor : undefined}>
+        <ReorderList items={incomes} id={item => item.id} label={item => item.label} onReorder={items => confirmSave(save, old => ({ ...old, listOrder: { ...old.listOrder, ['income:' + month]: items.map(item => item.id) } }))} render={item => <SwipeRow as="div" key={item.id} label={item.label} onRemove={() => removeIncome(item)} after={editingIncome === item.id ? incomeEditor : undefined}>
           <span><b>{item.label.replace(/^(夫|妻)の給与$/, match => match.startsWith('夫') ? 'パパの給与' : 'ママの給与')}{item.userId && !/の給与$/.test(item.label) && `（${parentName(item.userId)}）`}</b><small>{item.route === 'reserve' ? '今月の予算に充当' : item.actual === null ? '見込み' : '確定'}</small></span>
           <Amount value={item.actual ?? item.forecast} /><button className="quiet" onClick={() => openIncome(item.id)}>編集</button>
-        </SwipeRow>)}</ul>
+        </SwipeRow>} />
       </> : <p className="empty">この月の収入はまだありません。</p>}
       {!editingIncome && <div className="picker-row"><Field label="収入を追加">
         <select value="" onChange={event => openIncome(event.target.value)}>
@@ -172,7 +172,7 @@ export function Planning({ data, month, save, section, openBudget, fixedEditorId
     </div>}
     {section !== 'income' && <div hidden={section !== 'fixed'}><Panel title="固定費" description="登録した期間だけ毎月の予算に反映します。支払いが終わったら「編集」で終了月を入力します。">
       <div className="stats"><Stat label="今月の固定費" value={totals.fixed} detail={totals.asset ? `うち積立 ${yen(totals.asset)}` : undefined} /></div>
-      <ul className="rows">{data.fixed.map(item => <li key={item.id}><span><b>{item.name}</b><small>{item.kind === 'asset' ? '積立 ・ ' : ''}{item.dueDay ? `${item.dueDay}日` : '引落日なし'}{item.endMonth ? ` ・ ${item.endMonth}まで` : ''}</small></span><Amount value={item.amount} /><button className="quiet" onClick={() => openFixed(item.id)}>編集</button>{editingFixed === item.id && fixedEditor}</li>)}</ul>
+      <ReorderList items={data.fixed} id={item => item.id} label={item => item.name} onReorder={items => confirmSave(save, old => ({ ...old, listOrder: { ...old.listOrder, fixed: items.map(item => item.id) } }))} render={item => <div className="reorder-row"><span><b>{item.name}</b><small>{item.kind === 'asset' ? '積立 ・ ' : ''}{item.dueDay ? `${item.dueDay}日` : '引落日なし'}{item.endMonth ? ` ・ ${item.endMonth}まで` : ''}</small></span><Amount value={item.amount} /><button className="quiet" onClick={() => openFixed(item.id)}>編集</button>{editingFixed === item.id && fixedEditor}</div>} />
       {!editingFixed && <div className="actions"><button className="quiet" onClick={() => openFixed('new')}>＋ 固定費を追加</button>
         <button className="primary" onClick={openBudget}>変動費を配分</button></div>}
       {!fixed && fixedEditor}

@@ -1,5 +1,6 @@
 import { dinnerContext } from './meal-context.mjs'
 import { flyersResponse } from './flyers.mjs'
+import { weatherResponse } from './weather.mjs'
 
 const cookieName = '__Host-kakei-session'
 const sessionSeconds = 14 * 24 * 60 * 60
@@ -139,6 +140,7 @@ export default {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     if (url.pathname === '/api/flyers') return flyersResponse(request, ctx)
+    if (url.pathname === '/api/weather') return weatherResponse(request)
     if (!env.APP_PASSWORD || env.APP_PASSWORD.length < 24 || !env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
       return json(503, { error: 'ログインの初期設定が必要です。' })
     }
