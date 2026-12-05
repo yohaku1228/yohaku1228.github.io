@@ -1,5 +1,6 @@
 import type { Ledger } from './model'
 import type { MealContext } from './meals'
+import { notificationDeviceId } from './notification-device'
 
 export const cloudEnabled = import.meta.env.VITE_CLOUDFLARE === '1'
 
@@ -38,7 +39,7 @@ export async function pullLedger(): Promise<{ ledger: unknown; revision: number 
 
 export async function pushLedger(revision: number, ledger: Ledger): Promise<number | null> {
   const response = await request('ledger', {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision, ledger }),
+    method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-MoneyFlow-Device': notificationDeviceId() }, body: JSON.stringify({ revision, ledger }),
   })
   if (response.status === 409) return null
   if (!response.ok) throw new Error(await message(response, 'クラウドへの保存に失敗しました。'))

@@ -39,6 +39,30 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.open(cacheName).then(async cache => await cache.match(request.url, { ignoreVary: true }) || fetch(request)))
   }
 })
+self.addEventListener('push', event => {
+  let message = { title: 'MoneyFlow Manager', body: 'アプリを開いてご確認ください。', path: '/?view=home', tag: 'moneyflow' }
+  try { if (event.data) message = { ...message, ...event.data.json() } } catch {}
+  let target = new URL('/?view=home', self.location.origin)
+  try { const url = new URL(message.path, self.location.origin); if (url.origin === self.location.origin && url.pathname === '/') target = url } catch {}
+  event.waitUntil(self.registration.showNotification(String(message.title).slice(0,120), {
+    body: String(message.body || '').slice(0,1200), icon: new URL('icons/icon-192.png', scope).href,
+    badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: false,
+    data: { url: target.href }
+  }))
+})
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    let url = new URL('/?view=home', self.location.origin)
+    try { const target = new URL(event.notification.data?.url); if (target.origin === self.location.origin && target.pathname === '/') url = target } catch {}
+    const view = ['home','records','dinner'].includes(url.searchParams.get('view')) ? url.searchParams.get('view') : 'home'
+    for (const client of await self.clients.matchAll({type:'window',includeUncontrolled:true})) {
+      if (new URL(client.url).origin === self.location.origin && 'focus' in client) { client.postMessage({type:'notification-navigation',view}); await client.focus(); return }
+    }
+    await self.clients.openWindow(url.href)
+  })())
+})
+
 `
 
 export function offlineBuild(): Plugin {

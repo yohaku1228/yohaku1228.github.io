@@ -1,0 +1,17 @@
+name = "kakei-notification-cron"
+main = "index.mjs"
+compatibility_date = "2026-11-09"
+workers_dev = false
+preview_urls = false
+
+[triggers]
+crons = ["0,30 * * * *"]
+
+[vars]
+VAPID_PUBLIC_KEY = "BIDlix3MphnoxhgJo6olez_L9rZsgjKuKl_AcNzg8Xcn3hoTMp7yrsTCQaYg36FIkd9gl6WFu4tEoepgcjLtj4Y"
+VAPID_SUBJECT = "https://kakei-to-card.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kakei-to-card"
+database_id = "29a5b183-d1ca-4abd-86da-295d4b68be3f"

@@ -1,0 +1,15 @@
+{
+  "name": "moneyflow-pages",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:notifications": "node --experimental-strip-types --test tests/notifications*.test.mjs",
+    "build:pages": "node build-pages.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "miniflare": "4.20260515.0",
+    "playwright": "1.62.1",
+    "wrangler": "4.92.0"
+  }
+}

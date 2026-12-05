@@ -27,3 +27,7 @@ pnpm dlx wrangler@4.92.0 pages deploy public --project-name kakei-to-card --bran
 ~~~
 
 旧Worker用の設定はworker/wrangler.legacy.jsoncに保存。Pages側はルートのwrangler.tomlを使用します。無料枠にはFunctions・D1・Workers AIごとの使用量制限があります。有料プランへの変更や課金サービスの追加は行っていません。
+
+## Web Push通知
+
+通知機能の構成・設定・デプロイ・実機での許可手順は[NOTIFICATIONS.md](NOTIFICATIONS.md)を参照してください。既存の家計テーブルを変更せず、通知専用のテーブルとCron Workerを追加しています。

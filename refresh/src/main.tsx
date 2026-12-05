@@ -1,8 +1,9 @@
-import { useMemo, useLayoutEffect, useState } from 'react'
+import { useMemo, useLayoutEffect, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut, UtensilsCrossed } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut, UtensilsCrossed, Bell } from 'lucide-react'
 import { Accounts, accountTitles, type AccountView } from './accounts'
 import { FlyerViewerButton } from './FlyerViewerButton'
+import { NotificationSettings } from './notification-settings'
 import { WeatherSettings } from './weather'
 import { CloudGate } from './cloud-gate'
 import { cloudEnabled } from './cloud'
@@ -32,12 +33,12 @@ const tabs = [
   { id: 'records', name: '記録', icon: PencilLine },
   { id: 'more', name: '設定', icon: Settings2 },
 ] as const
-type View = typeof tabs[number]['id'] | 'planning' | 'fixed' | 'budget'  | 'dinner' | 'accounts' | 'analysis' | 'settings' | 'theme' | 'stores' | 'categories' | 'fixed-settings' | 'variable-settings' | 'weather'
+type View = typeof tabs[number]['id'] | 'planning' | 'fixed' | 'budget'  | 'dinner' | 'accounts' | 'analysis' | 'settings' | 'theme' | 'stores' | 'categories' | 'fixed-settings' | 'variable-settings' | 'weather' | 'notifications'
 const budgetSections = [
   { id: 'planning', label: '収入' }, { id: 'fixed', label: '固定費' }, { id: 'budget', label: '変動費予算' },
 ] as const
 const titles: Record<View, string> = {
-  weather: '天気・地域', home: '今月の家計', planning: '予算', records: '支出の記録・履歴', fixed: '固定費', budget: '変動費予算', add: '支出を追加',
+  notifications: '通知設定', weather: '天気・地域', home: '今月の家計', planning: '予算', records: '支出の記録・履歴', fixed: '固定費', budget: '変動費予算', add: '支出を追加',
   dinner: '献立', more: '設定', accounts: '口座と振込', analysis: '家計の分析', settings: '家計の基本設定', theme: 'テーマ', stores: '店舗', categories: '支出項目', 'fixed-settings': '固定費の追加・編集', 'variable-settings': '変動費の追加・編集',
 }
 
@@ -102,7 +103,12 @@ function App() {
   const saving = useLedger(s => s.cloudStatus === 'saving')
   useLayoutEffect(() => { const color = data.themeColor ?? defaultTheme; applyTheme(color); cacheTheme(color) }, [data.themeColor])
   const [month, setMonth] = useState(() => monthOf(today()))
-  const [view, setView] = useState<View>('home')
+  const [view, setView] = useState<View>(() => { const target = new URLSearchParams(location.search).get('view'); return target === 'records' || target === 'dinner' ? target : 'home' })
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const handle = (event: MessageEvent) => { if (event.data?.type === 'notification-navigation' && ['home','records','dinner'].includes(event.data.view)) { setView(event.data.view); window.scrollTo(0,0) } }
+    navigator.serviceWorker.addEventListener('message',handle); return () => navigator.serviceWorker.removeEventListener('message',handle)
+  }, [])
   const [editorSection, setEditorSection] = useState<'planning' | 'fixed' | 'budget' | null>(null)
   const [accountMode, setAccountMode] = useState<AccountView>('payments')
   const [editing, setEditing] = useState<string | null>(null)
@@ -149,6 +155,7 @@ function App() {
       {view === 'categories' && <Settings data={data} save={save} section="categories" />}
       {view === 'weather' && <WeatherSettings />}
       {view === 'theme' && <ThemeSettings data={data} save={save} />}
+      {view === 'notifications' && <NotificationSettings />}
       {view === 'settings' && <Settings data={data} save={save} section="household" />}
       {view === 'more' && <div className="stack">
         {[
@@ -164,6 +171,7 @@ function App() {
           ] },
 
           { title: 'その他', items: [
+            { icon: Bell, label: '通知設定', detail: 'この端末の受信・通知内容・朝の時間', open: () => go('notifications') },
             { icon: UtensilsCrossed, label: '家族のメニュー帳', detail: '山形・天童のお店とメニュー', open: () => { window.open('https://family-menu-yamagata.pages.dev/', '_blank', 'noopener,noreferrer') } },
             { icon: Landmark, label: '天気・地域', detail: '現在地・手動で地域を設定', open: () => go('weather') },
             { icon: Palette, label: 'テーマ', detail: 'サイトのカラーを変更', open: () => go('theme') },

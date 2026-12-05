@@ -1,6 +1,7 @@
 import { dinnerContext } from './meal-context.mjs'
 import { flyersResponse } from './flyers.mjs'
 import { weatherResponse } from './weather.mjs'
+import { notificationsApi, deviceId, expenseEventStatements, dispatchNotifications } from './notifications.mjs'
 
 const cookieName = '__Host-kakei-session'
 const sessionSeconds = 14 * 24 * 60 * 60
@@ -55,16 +56,25 @@ async function login(request, env) {
   return json(200, { owner: 'personal' }, { 'Set-Cookie': cookie(await session(env), sessionSeconds) })
 }
 
-async function writeLedger(request, env) {
+async function writeLedger(request, env, ctx) {
   const body = await readJson(request, 1_000_000)
   if (!Number.isSafeInteger(body?.revision) || body.revision < 0 || !body.ledger ||
       typeof body.ledger !== 'object' || Array.isArray(body.ledger)) {
     return json(400, { error: '家計データを保存できません。形式かサイズを確認してください。' })
   }
   const content = JSON.stringify(body.ledger)
-  const row = body.revision === 0
-    ? await env.DB.prepare('insert into household_ledger (id, revision, ledger) values (1, 1, ?) on conflict(id) do nothing returning revision').bind(content).first()
-    : await env.DB.prepare('update household_ledger set ledger = ?, revision = revision + 1 where id = 1 and revision = ? returning revision').bind(content, body.revision).first()
+  const previous = await env.DB.prepare('select revision,ledger from household_ledger where id=1').first()
+  if ((previous?.revision ?? 0) !== body.revision) return json(409, { error: '別の端末で更新されました。' })
+  const commitId = crypto.randomUUID()
+  const update = body.revision === 0
+    ? env.DB.prepare('insert into household_ledger (id, revision, ledger) values (1, 1, ?) on conflict(id) do nothing returning revision').bind(content)
+    : env.DB.prepare('update household_ledger set ledger = ?, revision = revision + 1 where id = 1 and revision = ? returning revision').bind(content, body.revision)
+  const events = expenseEventStatements(env.DB, previous ? JSON.parse(previous.ledger) : null, body.ledger, commitId, deviceId(request))
+  const result = await env.DB.batch([update,
+    env.DB.prepare('insert into notification_save_commits(id,created_at) select ?,? where changes()=1').bind(commitId,new Date().toISOString()),
+    ...events])
+  const row = result[0].results[0]
+  if (row && events.length && ctx?.waitUntil) ctx.waitUntil(dispatchNotifications(env).catch(() => console.warn('Notification delivery deferred to cron')))
   return row ? json(200, { revision: row.revision }) : json(409, { error: '別の端末で更新されました。' })
 }
 
@@ -151,12 +161,13 @@ export default {
       const signedIn = await authenticated(request, env)
       if (url.pathname === '/api/session' && method === 'GET') return json(200, { owner: signedIn ? 'personal' : null })
       if (!signedIn) return json(401, { error: 'ログインしてください。' })
+      if (url.pathname.startsWith('/api/notifications')) return await notificationsApi(request, env, ctx, readJson)
       if (url.pathname === '/api/logout' && method === 'POST') return json(200, {}, { 'Set-Cookie': cookie('', 0) })
       if (url.pathname === '/api/ledger' && method === 'GET') {
         const row = await env.DB.prepare('select revision, ledger from household_ledger where id = 1').first()
         return json(200, row ? { revision: row.revision, ledger: JSON.parse(row.ledger) } : null)
       }
-      if (url.pathname === '/api/ledger' && method === 'PUT') return await writeLedger(request, env)
+      if (url.pathname === '/api/ledger' && method === 'PUT') return await writeLedger(request, env, ctx)
       if (url.pathname === '/api/food-advice' && method === 'POST') return await foodAdvice(request, env)
       return json(404, { error: '操作が見つかりませんでした。' })
     } catch {
