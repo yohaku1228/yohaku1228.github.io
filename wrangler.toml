@@ -1,0 +1,15 @@
+name = "kakei-to-card"
+pages_build_output_dir = "public"
+compatibility_date = "2026-11-09"
+
+[vars]
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kakei-to-card"
+database_id = "29a5b183-d1ca-4abd-86da-295d4b68be3f"
+

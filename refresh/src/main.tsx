@@ -1,6 +1,6 @@
 import { useMemo, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut, UtensilsCrossed } from 'lucide-react'
 import { Accounts, accountTitles, type AccountView } from './accounts'
 import { FlyerViewerButton } from './FlyerViewerButton'
 import { WeatherSettings } from './weather'
@@ -164,6 +164,7 @@ function App() {
           ] },
 
           { title: 'その他', items: [
+            { icon: UtensilsCrossed, label: '家族のメニュー帳', detail: '山形・天童のお店とメニュー', open: () => { window.open('https://family-menu-yamagata.pages.dev/', '_blank', 'noopener,noreferrer') } },
             { icon: Landmark, label: '天気・地域', detail: '現在地・手動で地域を設定', open: () => go('weather') },
             { icon: Palette, label: 'テーマ', detail: 'サイトのカラーを変更', open: () => go('theme') },
             { icon: Settings2, label: '家計の基本設定', detail: '人数・年齢・誕生日・食べる量', open: () => go('settings') },
