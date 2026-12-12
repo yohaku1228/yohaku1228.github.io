@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, ImagePlus, RotateCw } from 'lucide-react'
+import { Camera, ChevronDown, ImagePlus, RotateCw } from 'lucide-react'
 type Result={date:string|null;store:string|null;amount:number|null;memo:string;warning:string}
 export function matchReceiptStore(value:string,stores:string[]) {
  const normalize=(s:string)=>s.normalize('NFKC').replace(/[\s・･ーｰ]/g,'').toLowerCase()
@@ -42,7 +42,7 @@ export function ReceiptAssist({onStore}:{onStore:(value:string)=>void}) {
   setNotice('フォームに仮入力しました。金額・日付・店舗を確認・修正し、下の「支出を保存」で登録してください。')
  }
  return <div className="receipt-assist" ref={root}>
-  <details><summary><Camera size={19}/> レシートから入力補助</summary>
+  <details><summary><span className="receipt-entry-icon"><Camera size={24} strokeWidth={1.7}/></span><span className="receipt-entry-copy"><span className="receipt-entry-title">レシートから入力補助<span className="receipt-entry-badge">AI</span></span><span className="receipt-entry-description">撮影・写真から、金額や店舗を入力</span></span><ChevronDown className="receipt-entry-chevron" size={18}/></summary>
    <p className="hint">画像をCloudflare Workers AIへ送り、日付・店舗・カード支払額・商品名を読み取ります。画像は保存しません。カテゴリーはご自身で選んでください。</p>
    <div className="actions"><label className="receipt-pick"><Camera size={18}/>撮影<input type="file" accept="image/*" capture="environment" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]??null);setRotation(0);setResult(null);setNotice('');setError('');e.target.value=''}}/></label><label className="receipt-pick"><ImagePlus size={18}/>写真を選ぶ<input type="file" accept="image/*" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]??null);setRotation(0);setResult(null);setNotice('');setError('');e.target.value=''}}/></label></div>
    {file&&<><div className="receipt-image-preview">{preview&&<img src={preview} alt="選択したレシート" style={{transform:`rotate(${rotation}deg)`}} />}</div><p className="hint">{file.name} ／ 回転 {rotation}°</p><div className="actions"><button type="button" className="quiet" disabled={busy} onClick={()=>setRotation(r=>(r+90)%360)}><RotateCw size={16}/>90°回転</button><button type="button" className="primary" disabled={busy} onClick={()=>{void read()}}>{busy?'読み取り中…':'AIで読み取る'}</button></div></>}
