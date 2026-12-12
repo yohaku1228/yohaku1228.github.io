@@ -84,7 +84,8 @@ test('月をまたぐ週を月ごとに分けて、月間食費と一致する',
   ledger.defaultBudget = { food: 10_000 }
   const weeks = [1, 6, 13, 20, 27].map(day => foodWeek(ledger, '2026-12', `2026-12-${String(day).padStart(2, '0')}`))
   assert.equal(weeks.at(-1)?.endDate, '2026-12-31')
-  assert.equal(weeks.reduce((total, week) => total + week.allocated, 0), 10_000)
+  assert.equal(weeks[0].allocated, Math.floor(10000 * 5 / 31))
+  assert.equal(weeks.at(-1)?.allocated, 10000) // No spending: unused funds are redistributed, not summed as multiple budgets.
 })
 
 test('食費の目安は月の残りを今日からの日数で割り、まとめ買いを二重に差し引かない', () => {
@@ -92,15 +93,15 @@ test('食費の目安は月の残りを今日からの日数で割り、まと�
   ledger.defaultBudget = { food: 60000 }
   ledger.transactions.push({ ...purchase, date: '2026-11-10', items: [{ ...purchase.items[0], amount: 13565, discount: 0 }] })
   const week = foodWeek(ledger, '2026-11', '2026-11-11')
-  assert.equal(week.remaining, 435)
+  assert.equal(week.remaining, 4695)
   assert.equal(week.daysLeft, 20)
   assert.equal(week.daysThisWeek, 4)
   assert.equal(week.daily, 2321)
-  assert.equal(week.availableThisWeek, 9287)
+  assert.equal(week.availableThisWeek, 4695)
   assert.equal(foodWeek(ledger, '2026-11', '2026-11-30').daily, 46435)
   ledger.defaultBudget.food = 10000
   assert.equal(foodWeek(ledger, '2026-11', '2026-11-11').daily, 0)
-  assert.equal(foodWeek(ledger, '2026-11', '2026-11-11').availableThisWeek, 0)
+  assert.equal(foodWeek(ledger, '2026-11', '2026-11-11').availableThisWeek, -10522)
 })
 
 test('食費の週は日曜日から土曜日で区切り、月末で打ち切る', () => {

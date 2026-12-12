@@ -3,6 +3,7 @@ import { activeFixed, debitDate, monthOf, onDay, sum, today, transactionAmount, 
 import type { Day, Ledger, Month, Transaction, TransactionItem } from './model'
 import { Amount, Field, form, Money, Panel, str, SwipeRow, uid, type Save } from './ui'
 
+import { ReceiptAssist, matchReceiptStore } from './receipt-assist'
 import { PurchaseSheet } from './purchase-sheet'
 import { confirmSave } from './save-feedback'
 import { storesFor } from './stores'
@@ -12,8 +13,10 @@ import { expenseRecords, recordAmount } from './expense-records'
 function QuickPurchase({ categories, stores, current, defaults }: { categories: Ledger['categories']; stores: string[]; current?: Transaction; defaults?: Ledger['entryDefaults'] }) {
   const [category, setCategory] = useState(current?.items[0].categoryId ?? (categories.some(c => c.id === defaults?.categoryId) ? defaults!.categoryId : 'food'))
   const previousStore = current?.merchant ?? defaults?.store
+  const [receiptStore, setReceiptStore] = useState('')
   const [store, setStore] = useState(previousStore ? stores.includes(previousStore) ? 'named:' + previousStore : 'other' : '')
   return <>
+    {!current && <ReceiptAssist onStore={value => { const matched = matchReceiptStore(value,stores); setStore(matched ? 'named:'+matched : 'other'); setReceiptStore(matched ? '' : value) }} />}
     <Field label="変動費の項目"><select aria-label="変動費の項目" name="category" value={category} onChange={event => setCategory(event.target.value)}>
       {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></Field>
@@ -23,7 +26,7 @@ function QuickPurchase({ categories, stores, current, defaults }: { categories: 
         {stores.map(name => <option key={name} value={'named:' + name}>{name}</option>)}
         <option value="other">その他（手入力）</option>
       </select></Field>
-      {store === 'other' && <Field label="店舗名"><input name="merchant" defaultValue={previousStore && !stores.includes(previousStore) ? previousStore : ''} required maxLength={100} /></Field>}
+      {store === 'other' && <Field label="店舗名"><input key={receiptStore} name="merchant" defaultValue={receiptStore || (previousStore && !stores.includes(previousStore) ? previousStore : '')} required maxLength={100} /></Field>}
     </div>
     <div className="purchase-total">
       <Field label="支払合計（税込・円）"><Money name="amount" value={current ? transactionAmount(current) : undefined} negative /></Field>

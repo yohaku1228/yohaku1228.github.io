@@ -2,6 +2,7 @@ import { dinnerContext } from './meal-context.mjs'
 import { flyersResponse } from './flyers.mjs'
 import { weatherResponse } from './weather.mjs'
 import { notificationsApi, deviceId, expenseEventStatements, dispatchNotifications } from './notifications.mjs'
+import { receiptAssist } from './receipt-assist.mjs'
 
 const cookieName = '__Host-kakei-session'
 const sessionSeconds = 14 * 24 * 60 * 60
@@ -161,6 +162,7 @@ export default {
       const signedIn = await authenticated(request, env)
       if (url.pathname === '/api/session' && method === 'GET') return json(200, { owner: signedIn ? 'personal' : null })
       if (!signedIn) return json(401, { error: 'ログインしてください。' })
+      if (url.pathname === '/api/receipt-assist' && method === 'POST') return await receiptAssist(request, env, readJson)
       if (url.pathname.startsWith('/api/notifications')) return await notificationsApi(request, env, ctx, readJson)
       if (url.pathname === '/api/logout' && method === 'POST') return json(200, {}, { 'Set-Cookie': cookie('', 0) })
       if (url.pathname === '/api/ledger' && method === 'GET') {

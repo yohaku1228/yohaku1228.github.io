@@ -3,10 +3,7 @@ import type { Account, AnnualBudget, Budget, Day, Ledger, Month, PaymentMethod, 
 export const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 export const yen = (value: Yen) => `${value.toLocaleString('ja-JP')}円`
 export const pad = (n: number) => String(n).padStart(2, '0')
-export const today = () => {
-  const date = new Date()
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
+export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' })
 export const monthOf = (date: Day) => date.slice(0, 7)
 export const monthIndex = (month: Month) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1
 export function addMonths(month: Month, change: number): Month {
@@ -240,7 +237,12 @@ export function foodWeek(data: Ledger, month: Month, selected: Day) {
   const total = budgetFor(data, month).amounts.food ?? 0
   const days = daysInMonth(month)
   const manual = data.weeklyBudgets.find(w => w.month === month && w.start === startDate && w.categoryId === 'food')
-  const allocated = manual?.amount ?? Math.floor(total * end / days) - Math.floor(total * (start - 1) / days)
+  // Reconstruct Sunday's opening balance, excluding this week's purchases.
+  // No snapshot is stored: edits on any device are reflected without stale copies.
+  const before = sum(data.transactions.filter(t => !t.personal && !t.fixedExpenseId && monthOf(t.date) === month && t.date < startDate)
+    .flatMap(t => transactionItemAmounts(t).filter((_, index) => t.items[index].categoryId === 'food')))
+  const openingBalance = total - before
+  const allocated = manual?.amount ?? Math.floor(Math.max(0, openingBalance) * (end - start + 1) / (days - start + 1))
   const spent = sum(data.transactions.filter(t => !t.personal && !t.fixedExpenseId && t.date >= startDate && t.date <= endDate)
     .flatMap(t => transactionItemAmounts(t).filter((_, index) => t.items[index].categoryId === 'food')))
   const monthlyRemaining = total - (categorySpending(data, month).food ?? 0)
@@ -251,6 +253,6 @@ export function foodWeek(data: Ledger, month: Month, selected: Day) {
   return {
     startDate, endDate, allocated, spent, remaining, daysLeft, daysThisWeek,
     daily: Math.floor(usable / daysLeft),
-    availableThisWeek: Math.floor(usable * daysThisWeek / daysLeft),
+    availableThisWeek: remaining,
   }
 }

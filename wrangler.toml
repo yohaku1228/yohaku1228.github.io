@@ -3,6 +3,7 @@ pages_build_output_dir = "public"
 compatibility_date = "2026-11-09"
 
 [vars]
+RECEIPT_AI_MODEL = "@cf/qwen/qwen3.8-27b"
 VAPID_SUBJECT = "https://kakei-to-card.pages.dev"
 VAPID_PUBLIC_KEY = "BIDlix3MphnoxhgJo6olez_L9rZsgjKuKl_AcNzg8Xcn3hoTMp7yrsTCQaYg36FIkd9gl6WFu4tEoepgcjLtj4Y"
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"

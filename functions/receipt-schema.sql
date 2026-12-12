@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS receipt_assist_limits (
+ day TEXT PRIMARY KEY,
+ calls INTEGER NOT NULL DEFAULT 0,
+ last_call INTEGER NOT NULL DEFAULT 0
+);

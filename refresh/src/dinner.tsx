@@ -26,7 +26,7 @@ export function DinnerCalendar({ data, month, save }: { data: Ledger; month: str
   const first = new Date(month + '-01T00:00:00Z').getUTCDay()
   const totals = monthly(data, monthOf(date))
   const week = foodWeek(data, monthOf(date), date)
-  const snapshot = { budget: totals.budget.amounts.food ?? 0, spent: totals.categorySpend.food ?? 0, weekRemaining: week.availableThisWeek, daysLeft: week.daysLeft, dayGuide: week.daily }
+  const snapshot = { budget: totals.budget.amounts.food ?? 0, spent: totals.categorySpend.food ?? 0, weekRemaining: Math.max(0, week.remaining), daysLeft: week.daysLeft, dayGuide: week.daily }
   function selectDay(value: string) { setSelected(value); setEditing(null); setChoice(''); setEntryStatus(value > date ? 'planned' : 'cooked'); setNotice('') }
   const shopping = data.mealShopping?.find(row => row.date === selected)
   function saveShopping(text: string) { setMemoRequest({ date: selected, text, nonce: Date.now() }) }

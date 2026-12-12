@@ -56,7 +56,6 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
   const foodSpent = totals.categorySpend.food ?? 0
   const foodName = data.categories.find(category => category.id === 'food')?.name ?? '食費'
   const snacksName = data.categories.find(category => category.id === 'snacks')?.name ?? 'お菓子・ジュース'
-  const weekRemaining = week.availableThisWeek
   const dayGuide = week.daily
   const hasIncome = data.incomes.some(income => monthOf(income.date) === month)
   const foodAlert = foodBudget > 0 && foodSpent > foodBudget ? `${foodName}が予算を ${yen(foodSpent - foodBudget)} 超えています。`
@@ -80,7 +79,15 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
     {foodAlert && <p className="notice" role="status">{foodAlert}</p>}
 
     {current && foodBudget > 0 && <Panel title="食費の目安">
-      <div className="stats"><Stat label="1日あたりの食費の目安" value={dayGuide} detail={`月の残り予算 ÷ 残り${daysLeft}日`} /><Stat label="今週これからの目安" value={weekRemaining} detail={`${week.endDate.slice(5).replace('-', '/')}まで今日を含めて${week.daysThisWeek}日`} /></div>
+      <Stat label="1日あたりの食費の目安" value={dayGuide} detail={`月の残り予算 ÷ 今日を含む残り${daysLeft}日`} />
+      <div className="weekly-food" aria-label="今週の食費">
+        <div className="weekly-heading"><b>今週の残り食費目安</b><small>{week.startDate.slice(5).replace('-', '/')}〜{week.endDate.slice(5).replace('-', '/')}</small></div>
+        <strong className={week.remaining < 0 ? 'negative' : ''}>{yen(week.remaining)}</strong>
+        <progress max={Math.max(1, week.allocated)} value={Math.max(0, Math.min(week.allocated, week.spent))} aria-label="今週の食費使用率" />
+        <div className="weekly-usage"><small>使用率 {week.allocated > 0 ? Math.max(0, Math.round(week.spent / week.allocated * 1000) / 10) + '％' : '—'}</small><small>{week.remaining < 0 ? '週間目安を超過' : '使わなかった分は残ります'}</small></div>
+        <div className="weekly-totals"><span>今週の目安<b>{yen(week.allocated)}</b></span><span>今週使用した食費<b>{yen(week.spent)}</b></span></div>
+        {foodBudget - foodSpent < 0 && <p className="hint negative">月の食費予算も超えています。予算・支出をご確認ください。</p>}
+      </div>
     </Panel>}
     <Panel title="今月の変動費">
       <div className="stats"><Stat label="変動費の予算" value={totals.allocated || null} /><Stat label="使用した金額" value={totals.spent} /><Stat label="変動費予算の残り" value={totals.allocated ? totals.remaining : null} /></div>
