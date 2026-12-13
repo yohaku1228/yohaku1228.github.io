@@ -25,6 +25,7 @@ async function prepareImage(file:File,rotation:number):Promise<string> {
 export function ReceiptAssist({onStore,onCategory}:{onStore:(value:string)=>void;onCategory:()=>void}) {
  const root=useRef<HTMLDivElement>(null),lock=useRef(false),[file,setFile]=useState<File|null>(null),[rotation,setRotation]=useState(0),[busy,setBusy]=useState(false),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [preview,setPreview]=useState('')
+ useEffect(()=>{if(result)window.alert('読み取った内容を入力欄に反映しました。\n\n食費以外（お菓子・日用品など）の場合は、カテゴリーを変更してください。\n\n金額・店舗・日付を確認し、最後に「支出を保存」を押してください。')},[result])
  useEffect(()=>{if(!file){setPreview('');return}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url)},[file])
  function selectImage(value:File|null){if(!value||lock.current)return;setFile(value);setRotation(0);setResult(null);setNotice('');setError('');void read(value,0)}
  async function read(selected:File|null=file,angle:number=rotation){if(!selected||lock.current)return;const form=root.current?.closest('form');const baseline=Object.fromEntries(['date','amount','memo','store','merchant','category'].map(key=>[key,(form?.elements.namedItem(key) as HTMLInputElement|null)?.value??'']));lock.current=true;setBusy(true);setError('');setNotice('画像を準備して読み取り中…');setResult(null)
