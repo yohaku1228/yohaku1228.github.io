@@ -16,7 +16,7 @@ function QuickPurchase({ categories, stores, current, defaults }: { categories: 
   const [receiptStore, setReceiptStore] = useState('')
   const [store, setStore] = useState(previousStore ? stores.includes(previousStore) ? 'named:' + previousStore : 'other' : '')
   return <>
-    {!current && <ReceiptAssist onStore={value => { const matched = matchReceiptStore(value,stores); setStore(matched ? 'named:'+matched : 'other'); setReceiptStore(matched ? '' : value) }} />}
+    {!current && <ReceiptAssist onCategory={() => setCategory('food')} onStore={value => { const matched = matchReceiptStore(value,stores); setStore(matched ? 'named:'+matched : 'other'); setReceiptStore(matched ? '' : value) }} />}
     <Field label="変動費の項目"><select aria-label="変動費の項目" name="category" value={category} onChange={event => setCategory(event.target.value)}>
       {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></Field>

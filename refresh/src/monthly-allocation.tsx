@@ -1,11 +1,17 @@
 import { useState } from 'react'
 import { Planning } from './planning'
 import { confirmSave } from './save-feedback'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Banknote, Coins, Landmark } from 'lucide-react'
 import { monthlyAllocation } from './allocation'
 import { monthOf, yen } from './finance'
 import type { Ledger } from './model'
 import { Amount, Field, Money, form, str, num, type Save } from './ui'
+
+function BankIcon({name}:{name:string}) {
+ const [failed,setFailed]=useState(false)
+ const file=/労働金庫|ろうきん/.test(name)?'rokin':/山形銀行/.test(name)?'yamagata':/荘内銀行/.test(name)?'shonai':null
+ return <span className={'allocation-bank-icon'+(name==='現金'?' is-cash':'')} aria-hidden="true">{file&&!failed?<img src={'/bank-icons/'+file+'.png'} alt="" width={44} height={44} onError={()=>setFailed(true)}/>:name==='現金'?<><Banknote size={27} strokeWidth={1.65}/><Coins className="cash-coins" size={17} strokeWidth={1.8}/></>:<Landmark size={24}/>}</span>
+}
 
 export function MonthlyAllocation({ data, month, save, openIncome, openFixed, openRecords, home = false }: {
   data: Ledger; month: string; save: Save; home?: boolean; openIncome?: () => void; openFixed?: () => void; openRecords?: () => void
@@ -50,7 +56,7 @@ export function MonthlyAllocation({ data, month, save, openIncome, openFixed, op
         {home && <div className="actions home-expense-tools"><button className="quiet" onClick={() => { setEditingFixedId('new'); setEditingCard(null) }}>＋ 固定費</button></div>}
         {home && editingFixedId === 'new' && <Planning key="new-fixed" data={data} month={month} save={save} section="fixed" editorOnly fixedEditorId="new" onEditorClose={() => setEditingFixedId(null)} />}
         <div className="allocation-groups">{summary.groups.filter(group => home || account === 'all' || group.id === account).map(group => <section className="allocation-group" key={group.id}>
-          <h3><span>{group.name}</span><Amount value={group.amount} /></h3>
+          <h3><span className="allocation-bank-title"><BankIcon name={group.name}/><span>{group.name}</span></span><Amount value={group.amount} /></h3>
           <ul className="rows">{group.rows.map(row => <li key={row.id}><span><b>{row.name}</b><small>{row.kind === 'card' ? row.confirmed ? '確定額' : data.monthlyCardAmounts?.[row.paymentId + ':' + month] ? '入力した見込み額' : '利用記録・固定費から集計' : row.kind === 'fixed' ? '固定費' : '利用月の記録'}{row.personal ? ` ・ 個人分 ${yen(row.personal)}を含む` : ''}</small></span><Amount value={row.amount} />{row.kind === 'card' && <button className="quiet" aria-label={row.name + 'の月額を編集'} onClick={() => { setEditingFixedId(null); setEditingCard(current => current === row.paymentId ? null : row.paymentId!); setNotice(''); requestAnimationFrame(() => document.getElementById('card-edit-' + row.paymentId)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })) }}>編集</button>}{editingCard === row.paymentId && <div id={'card-edit-' + row.paymentId} className="inline-editor">{cardEditor}</div>}{home && row.kind === 'fixed' && <button className="quiet" aria-label={row.name + 'を編集'} onClick={() => { setEditingFixedId(value => value === row.id.slice(6) ? null : row.id.slice(6)); setEditingCard(null); requestAnimationFrame(() => document.getElementById('fixed-row-' + row.id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })) }}>編集</button>}{home && row.kind === 'fixed' && editingFixedId === row.id.slice(6) && <div className="fixed-row-editor" id={'fixed-row-' + row.id}><Planning key={editingFixedId} data={data} month={month} save={save} section="fixed" editorOnly fixedEditorId={editingFixedId} onEditorClose={() => setEditingFixedId(null)} /></div>}</li>)}</ul>
           {!group.rows.length && <p className="hint">この月分の支出はありません。</p>}
         </section>)}</div>
