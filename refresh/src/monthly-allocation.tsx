@@ -1,3 +1,4 @@
+import { Companion } from './companions'
 import { useState } from 'react'
 import { Planning } from './planning'
 import { confirmSave } from './save-feedback'
@@ -45,12 +46,12 @@ export function MonthlyAllocation({ data, month, save, openIncome, openFixed, op
   return <section className="monthly-allocation stack" aria-label="今月の収入・支出・収支">
     <h2 className="section-title">今月の収入・支出・収支</h2>
     <details className="summary-card">
-      <summary><span className="summary-card-heading">収入<span className="summary-toggle"><span className="when-closed">開く</span><span className="when-open">閉じる</span><ChevronDown size={20} /></span></span><strong className="summary-value">{yen(summary.income)}</strong><span className="summary-description">予算に登録した給与・予備費など（{incomes.length}件）</span></summary>
+      <summary><span className="summary-card-heading"><span className="companion-title">収入<Companion id="ribbon" /></span><span className="summary-toggle"><span className="when-closed">開く</span><span className="when-open">閉じる</span><ChevronDown size={20} /></span></span><strong className="summary-value">{yen(summary.income)}</strong><span className="summary-description">予算に登録した給与・予備費など（{incomes.length}件）</span></summary>
       <div className="summary-content">{home ? <Planning data={data} month={month} save={save} section="income" /> : <><ul className="rows">{incomes.map(row => <li key={row.id}><span><b>{row.label.replace(/^夫の/, 'パパの').replace(/^妻の/, 'ママの')}{row.userId && !/の給与$/.test(row.label) && parent(row.userId) ? `（${parent(row.userId)}）` : ''}</b><small>{row.route === 'reserve' ? '今月に使う予備費' : row.actual === null ? '見込み' : '確定'}</small></span><Amount value={row.actual ?? row.forecast} /></li>)}</ul>
         {!incomes.length && <p className="empty">予算から給与・予備費を登録してください。</p>}{openIncome && <button className="quiet" onClick={openIncome}>収入を追加・編集</button>}</>}</div>
     </details>
     <details className="summary-card">
-      <summary><span className="summary-card-heading">支出<span className="summary-toggle"><span className="when-closed">開く</span><span className="when-open">閉じる</span><ChevronDown size={20} /></span></span><strong className="summary-value">{yen(summary.expense)}</strong><span className="summary-description">この月分として振り分ける合計</span></summary>
+      <summary><span className="summary-card-heading"><span className="companion-title">支出<Companion id="leaf" /></span><span className="summary-toggle"><span className="when-closed">開く</span><span className="when-open">閉じる</span><ChevronDown size={20} /></span></span><strong className="summary-value">{yen(summary.expense)}</strong><span className="summary-description">この月分として振り分ける合計</span></summary>
       <div className="summary-content">
         {!home && <Field label="銀行・現金で絞り込み"><select aria-label="銀行・現金で絞り込み" value={account} onChange={e => setAccount(e.target.value)}><option value="all">すべての銀行・現金</option>{summary.groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select></Field>}
         {home && <div className="actions home-expense-tools"><button className="quiet" onClick={() => { setEditingFixedId('new'); setEditingCard(null) }}>＋ 固定費</button></div>}
@@ -66,6 +67,6 @@ export function MonthlyAllocation({ data, month, save, openIncome, openFixed, op
         <p className="hint">固定費と、この月に使ったカード・現金等を集計します。カードは翌月に移さず、利用月で表示。見込み額・確定額は後から変更できます。未使用の変動費予算は含みません。</p>
       </div>
     </details>
-    <article className="summary-card balance-card"><h3>今月の収支<span className={'balance-tag ' + (summary.balance < 0 ? 'is-negative' : '')}>{incomes.length ? summary.balance < 0 ? '不足（赤字）' : '残り' : '収入未入力'}</span></h3><strong className={'summary-value ' + (incomes.length && summary.balance < 0 ? 'negative' : '')}>{incomes.length ? yen(summary.balance) : '—'}</strong><p className="summary-description">収入 − この月分の支出</p></article>
+    <article className="summary-card balance-card"><h3><span className="companion-title">今月の収支<Companion id="stars" mood={!incomes.length ? 'calm' : summary.balance < 0 ? 'worry' : summary.balance > 0 ? 'happy' : 'calm'} /></span><span className={'balance-tag ' + (summary.balance < 0 ? 'is-negative' : '')}>{incomes.length ? summary.balance < 0 ? '不足（赤字）' : '残り' : '収入未入力'}</span></h3><strong className={'summary-value ' + (incomes.length && summary.balance < 0 ? 'negative' : '')}>{incomes.length ? yen(summary.balance) : '—'}</strong><p className="summary-description">収入 − この月分の支出</p></article>
   </section>
 }

@@ -1,3 +1,4 @@
+import { Companion } from './companions'
 import { useEffect, useRef, useState } from 'react'
 import { useLedger } from './storage'
 import { sameLedger } from './sync-merge'
@@ -30,5 +31,5 @@ export function SaveFeedback() {
     return () => window.clearTimeout(timeout)
   }, [status])
   const text = status === 'saving' ? 'クラウドに保存中…' : status === 'error' ? '保存できませんでした。入力は保護しています。' : status === 'conflict' ? '保存内容の確認が必要です。入力は保護しています。' : saved ? '✓ クラウドに保存しました' : ''
-  return text ? <div className={'save-feedback ' + (status === 'error' || status === 'conflict' ? 'save-failed' : '')} role="status" aria-live="polite">{text}</div> : null
+  return text ? <div className={'save-feedback ' + (status === 'error' || status === 'conflict' ? 'save-failed' : '')} role="status" aria-live="polite">{(saved || status === 'error') && <Companion id="ribbon" mood={status === 'error' ? 'worry' : 'happy'} />}{text}</div> : null
 }

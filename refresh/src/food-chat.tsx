@@ -1,3 +1,4 @@
+import { Companion } from './companions'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Send, MessageCircle } from 'lucide-react'
@@ -44,9 +45,9 @@ export function FoodChat({ snapshot, meals, dinnerMode = false, onSaveAnswer, hi
     <div className="chat-shell"><header className="chat-header"><h2 id="chat-title">{dinnerMode ? '献立買い物AI' : '食費の相談'}</h2><button className="quiet" aria-label="チャットを閉じる" onClick={() => setOpen(false)}><X size={23} /></button></header>
      <div className="chat-log" ref={log} role="log" aria-live="polite" aria-label="AIとの会話">
       {messages.length === 0 && <button className="quiet" disabled={busy} onClick={() => void send(dinnerMode ? '選択日の予定と家族の好みを踏まえ、5人分の献立と買い物リストを提案して。手持ち食材は確認して。' : '食費予算を見て、今日からの工夫を教えて。')}>献立と買い物リストを相談</button>}
-      {messages.map((item, index) => <div key={index} className={'chat-message chat-' + item.role}><small>{item.role === 'user' ? 'あなた' : 'AI'}</small><p>{item.content}</p>{item.role === 'assistant' && onSaveAnswer && <button className="quiet" disabled={busy} onClick={() => { setOpen(false); onSaveAnswer(item.content) }}>買い物メモに保存</button>}</div>)}
+      {messages.map((item, index) => <div key={index} className={'chat-message chat-' + item.role}><small className="companion-title">{item.role === 'assistant' && <Companion id="pudding" />}{item.role === 'user' ? 'あなた' : 'AI'}</small><p>{item.content}</p>{item.role === 'assistant' && onSaveAnswer && <button className="quiet" disabled={busy} onClick={() => { setOpen(false); onSaveAnswer(item.content) }}>買い物メモに保存</button>}</div>)}
       {pendingQuestion && <div className="chat-message chat-user"><small>あなた</small><p>{pendingQuestion}</p></div>}
-      {busy && <p className="hint" role="status">回答を作成中…</p>}{error && <p className="notice" role="alert">{error}</p>}
+      {busy && <p className="hint companion-title" role="status"><Companion id="pudding" mood="thinking" />回答を作成中…</p>}{error && <p className="notice" role="alert">{error}</p>}
      </div>
      <footer className="chat-composer"><form onSubmit={event => { event.preventDefault(); void send(draft) }}><label className="sr-only" htmlFor="chat-draft">続けて質問する</label><textarea id="chat-draft" value={draft} onChange={event => setDraft(event.target.value)} rows={2} maxLength={1000} disabled={busy} placeholder={messages.length ? '回答について、続けて質問する…' : '献立や買い物について質問…'} required /><button className="primary" disabled={busy || !draft.trim()} aria-label="質問を送信"><Send size={21} /></button></form>
       <div className="chat-footer-actions"><small>会話は保存し、直近のやり取りをAIが参照します。</small><button className="quiet" disabled={busy} onClick={() => { if (window.confirm('この日の会話を新しくしますか？')) { setMessages([]); setError(''); void remember([]) } }}>新しい相談</button></div>

@@ -1,3 +1,4 @@
+import { Companion, CompanionProvider, useCompanions } from './companions'
 import { useMemo, useLayoutEffect, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut, UtensilsCrossed, Bell } from 'lucide-react'
@@ -26,6 +27,7 @@ import { BudgetRow, Field, Panel, Stat, type Save } from './ui'
 import type { Ledger } from './model'
 import './style.css'
 
+const navCompanions = {home: 'cloud', records: 'moon', add: 'ribbon', dinner: 'pudding', more: 'bloom'} as const
 const tabs = [
   { id: 'home', name: 'ホーム', icon: House },
   { id: 'records', name: '記録', icon: PencilLine },
@@ -68,7 +70,7 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
         const budget = totals.budget.amounts[id] ?? 0
         const spent = totals.categorySpend[id] ?? 0
         return <article className={id === 'food' ? 'focus-budget focus-food' : 'focus-budget'} key={id}>
-          <h2>{label}</h2>
+          <h2 className="companion-title">{label}<Companion id={id === 'snacks' ? 'bloom' : budget > 0 && spent > budget ? 'moon' : 'pudding'} mood={budget <= 0 ? 'calm' : spent >= budget * .8 ? 'worry' : 'happy'} /></h2>
           <strong>{budget ? yen(budget - spent) : '予算未設定'}</strong>
           <p>{budget > 0 && (spent > budget ? 'マイナスは予算超過' : '今月の残り')}</p>
           <p className="focus-amounts"><span>予算 {yen(budget)}</span><span>使用 {yen(spent)}</span></p>
@@ -82,14 +84,14 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
       <Stat label="1日あたりの食費の目安" value={dayGuide} detail={`月の残り予算 ÷ 今日を含む残り${daysLeft}日`} />
       <div className="weekly-food" aria-label="今週の食費">
         <div className="weekly-heading"><b>今週の残り食費目安</b><small>{week.startDate.slice(5).replace('-', '/')}〜{week.endDate.slice(5).replace('-', '/')}</small></div>
-        <strong className={week.remaining < 0 ? 'negative' : ''}>{yen(week.remaining)}</strong>
+        <strong className={'companion-title ' + (week.remaining < 0 ? 'negative' : '')}>{yen(week.remaining)}<Companion id="sprout" mood={week.remaining <= week.allocated * .2 ? 'worry' : 'happy'} /></strong>
         <progress max={Math.max(1, week.allocated)} value={Math.max(0, Math.min(week.allocated, week.spent))} aria-label="今週の食費使用率" />
         <div className="weekly-usage"><small>使用率 {week.allocated > 0 ? Math.max(0, Math.round(week.spent / week.allocated * 1000) / 10) + '％' : '—'}</small><small>{week.remaining < 0 ? '週間目安を超過' : '使わなかった分は残ります'}</small></div>
         <div className="weekly-totals"><span>今週の目安<b>{yen(week.allocated)}</b></span><span>今週使用した食費<b>{yen(week.spent)}</b></span></div>
         {foodBudget - foodSpent < 0 && <p className="hint negative">月の食費予算も超えています。予算・支出をご確認ください。</p>}
       </div>
     </Panel>}
-    <Panel title="今月の変動費">
+    <Panel title="今月の変動費"><Companion id="moon" className="companion-panel-mark" />
       <div className="stats"><Stat label="変動費の予算" value={totals.allocated || null} /><Stat label="使用した金額" value={totals.spent} /><Stat label="変動費予算の残り" value={totals.allocated ? totals.remaining : null} /></div>
       <div className="variable-breakdown"><ReorderList items={data.categories.filter(c => totals.budget.amounts[c.id] || totals.categorySpend[c.id])} id={c => c.id} label={c => c.name} onReorder={items => confirmSave(save, old => ({ ...old, listOrder: { ...old.listOrder, categories: [...items.map(c => c.id), ...old.categories.filter(c => !items.some(i => i.id === c.id)).map(c => c.id)] } }))} render={c => <CategoryDetails key={month + c.id} data={data} month={month} category={c} cap={totals.budget.amounts[c.id] ?? 0} used={totals.categorySpend[c.id] ?? 0} />} /></div>
       {!totals.allocated && !totals.spent && <p className="empty">予算を設定すると、カテゴリー別の残額が表示されます。</p>}
@@ -104,11 +106,12 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
 }
 
 function App() {
+  const { prefs } = useCompanions()
   const rawData = useLedger(s => s.ledger)
   const data = useMemo(() => orderedLedger(rawData), [rawData])
   const save = useLedger(s => s.update)
   const saving = useLedger(s => s.cloudStatus === 'saving')
-  useLayoutEffect(() => { const color = data.themeColor ?? defaultTheme; applyTheme(color); cacheTheme(color) }, [data.themeColor])
+  useLayoutEffect(() => { const color = data.themeColor ?? defaultTheme; cacheTheme(color); if (prefs.theme === 'standard') applyTheme(color) }, [data.themeColor, prefs.theme])
   const [month, setMonth] = useState(() => monthOf(today()))
   const [view, setView] = useState<View>(() => { const target = new URLSearchParams(location.search).get('view'); return target === 'records' || target === 'dinner' ? target : 'home' })
   useEffect(() => {
@@ -198,7 +201,7 @@ function App() {
     <nav className="nav" aria-label="メインメニュー"><div>{tabs.map(({ id, name, icon: Icon }) => (
       <button key={id} className={id === 'add' ? 'nav-primary' : undefined} aria-current={nav === id ? 'page' : undefined}
         onClick={() => go(id)}>
-        <Icon size={id === 'add' ? 27 : 22} strokeWidth={nav === id ? 2.25 : 1.8} aria-hidden="true" /><span>{name}</span>
+        <Companion id={navCompanions[id]} mood={nav === id ? 'happy' : 'calm'} fallback={<Icon size={id === 'add' ? 27 : 22} strokeWidth={nav === id ? 2.25 : 1.8} aria-hidden="true" />} /><span>{name}</span>
       </button>
     ))}</div></nav>
   </>
@@ -206,7 +209,7 @@ function App() {
 
 applyTheme(cachedTheme())
 
-createRoot(document.getElementById('root')!).render(<CloudGate><App /></CloudGate>)
+createRoot(document.getElementById('root')!).render(<CompanionProvider><CloudGate><App /></CloudGate></CompanionProvider>)
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(error => {

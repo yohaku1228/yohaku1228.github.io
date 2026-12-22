@@ -1,6 +1,8 @@
+import { Companion, seasonalDecoration, useCompanions } from './companions'
 import { useEffect, useState, type ReactNode } from 'react'
 import { cloudEnabled, currentOwner, login, logout, pullLedger } from './cloud'
 import { existingDeviceLedger, useLedger } from './storage'
+import { today } from './finance'
 import { CloudConflict } from './cloud-conflict'
 import { HeaderDate, WeatherBadge } from './weather'
 import { Field, form, Panel } from './ui'
@@ -8,6 +10,9 @@ import { House, Wifi, X, CircleAlert } from 'lucide-react'
 import { notificationDeviceId } from './notification-device'
 
 export function CloudGate({ children }: { children: ReactNode }) {
+  const { prefs } = useCompanions()
+  const birthdays = useLedger(state => state.ledger.household.members)
+  const seasonal = prefs.theme !== 'standard' && prefs.characters && prefs.seasonal ? seasonalDecoration(today(), birthdays?.map(member => member.birthday) ?? []) : ''
   const [owner, setOwner] = useState<string | null | undefined>(undefined)
   const [loaded, setLoaded] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -99,9 +104,9 @@ export function CloudGate({ children }: { children: ReactNode }) {
   if (owner && loaded === owner) return <>
     <aside className="cloud-bar">
       <button type="button" className="arrival-button" disabled={sendingArrival || !online} onClick={sendArrival}>
-        <House size={16} aria-hidden="true" />{sendingArrival ? '送信中' : '帰宅'}
+        <Companion id="bloom" mood="wave" fallback={<House size={16} aria-hidden="true" />} />{sendingArrival ? '送信中' : '帰宅'}
       </button>
-      <div className="header-context"><HeaderDate /><WeatherBadge /></div>
+      <div className="header-context"><div className="companion-title"><HeaderDate /><Companion id="cloud" className="companion-float" />{seasonal && <span className="seasonal-mark" aria-hidden="true">{seasonal}</span>}</div><WeatherBadge /></div>
       <span className="cloud-indicator" role="img" aria-label={!online || status === 'error' ? 'クラウド通信失敗' : status === 'saving' ? 'クラウドへ保存中' : status === 'conflict' ? '変更内容の確認が必要' : 'クラウド保存'} data-saving={status === 'saving'}>
         {status === 'conflict' && online ? <CircleAlert size={17} aria-hidden="true" /> : <Wifi size={17} aria-hidden="true" />}
         {(!online || status === 'error') && <X className="cloud-indicator-error" size={11} aria-hidden="true" />}
@@ -117,7 +122,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       }}>この端末のデータを取り込む</button>}
       </div>}
     </aside>
-    {arrivalMessage && <div className="arrival-feedback" role="status">{arrivalMessage}<button type="button" onClick={() => setArrivalMessage('')} aria-label="帰宅通知の結果を閉じる">×</button></div>}
+    {arrivalMessage && <div className="arrival-feedback" role="status"><Companion id="bloom" mood={arrivalMessage.startsWith('帰宅通知を送信しました') ? 'wave' : 'worry'} />{arrivalMessage}<button type="button" onClick={() => setArrivalMessage('')} aria-label="帰宅通知の結果を閉じる">×</button></div>}
     {status === 'conflict' && showConflict && <CloudConflict />}
     {children}
   </>

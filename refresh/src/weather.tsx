@@ -1,3 +1,4 @@
+import { Companion } from './companions'
 import { useEffect, useState } from 'react'
 import { Sun, Cloud, CloudSun, CloudRain, CloudSnow, CloudLightning, CloudFog, ArrowRight, MapPin } from 'lucide-react'
 import { Panel, Field } from './ui'
@@ -47,7 +48,7 @@ export function WeatherBadge() {
   return <button className="weather-badge" onClick={async () => { setBusy(true); try { if (selected && error) setSelected({ ...selected }); else await gps() } catch { setError('位置情報を許可するか、設定の「天気・地域」で地域を選んでください。') } finally { setBusy(false) } }} aria-label="現在地の天気を更新">
     {forecast ? <>
       <span className="weather-place">{selected?.gps ? forecast.place : selected?.label}</span>
-      <span className="weather-detail"><Icon size={15} />{Next && <><ArrowRight size={10} /><Next size={15} /></>}<span className="sr-only">{forecast.text}</span></span>
+      <span className="weather-detail"><Companion id={forecast.icon === 'rain' || forecast.icon === 'snow' ? 'drop' : 'cloud'} mood={forecast.icon === 'storm' ? 'worry' : 'calm'} /><Icon size={15} />{Next && <><ArrowRight size={10} /><Next size={15} /></>}<span className="sr-only">{forecast.text}</span></span>
       <small className="weather-temperatures"><span className="sr-only">最低 </span>{forecast.min}° <span aria-hidden="true">/</span> <span className="sr-only">最高 </span><b>{forecast.max}°</b></small>
     </> : <span className="weather-prompt"><MapPin size={14} />{busy ? '天気を確認中…' : '天気を表示'}</span>}
     {error && <small className="weather-error">{error}</small>}

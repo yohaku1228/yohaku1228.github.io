@@ -1,3 +1,4 @@
+import { Companion } from './companions'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ReorderList } from './reorder'
@@ -58,7 +59,7 @@ export function ShoppingMemo({ date, householdId, savedText, checked = [], save,
     finally { lock.current = false; setBusy(false) }
   }
   return <Panel title={date.replaceAll('-', '/') + ' の買い物メモ'}>
-    {items.length > 0 && <><p className="hint">購入済み {items.filter(item => checked.includes(item)).length} / {items.length}件</p><ReorderList items={items} id={item => item} label={item => item} onReorder={items => confirmSave(save, old => ({ ...old, mealShopping: (old.mealShopping ?? []).map(row => row.date === date ? { ...row, text: items.join('\n') } : row) }))} render={item => <label className={'shopping-check ' + (checked.includes(item) ? 'checked' : '')}><input type="checkbox" checked={checked.includes(item)} disabled={busy} onChange={() => void toggle(item)} /><span>{item}</span></label>} /></>}
+    {items.length > 0 && <><p className="hint companion-title"><Companion id="leaf" mood={items.every(item => checked.includes(item)) ? 'happy' : 'calm'} />購入済み {items.filter(item => checked.includes(item)).length} / {items.length}件</p><ReorderList items={items} id={item => item} label={item => item} onReorder={items => confirmSave(save, old => ({ ...old, mealShopping: (old.mealShopping ?? []).map(row => row.date === date ? { ...row, text: items.join('\n') } : row) }))} render={item => <label className={'shopping-check ' + (checked.includes(item) ? 'checked' : '')}><input type="checkbox" checked={checked.includes(item)} disabled={busy} onChange={() => void toggle(item)} /><span>{item}</span></label>} /></>}
     <button className="quiet" type="button" onClick={() => setEditing(value => !value)} aria-expanded={editing}>{editing ? '編集欄を閉じる' : '買い物メモを編集'}</button>
     <form hidden={!editing} onSubmit={event => { event.preventDefault(); if (!lock.current) setConfirm(true) }}>
       <Field label="買うもの・購入量"><textarea className="meal-shopping-input" name="shopping" rows={7} maxLength={5000} value={text} onChange={event => draft(event.target.value)} disabled={busy} placeholder="AIの回答を保存するか、買うものを入力" /></Field>
