@@ -98,10 +98,10 @@ export function CloudGate({ children }: { children: ReactNode }) {
   if (!cloudEnabled) return children
   if (owner && loaded === owner) return <>
     <aside className="cloud-bar">
-      <div className="header-context"><HeaderDate /><WeatherBadge /></div>
       <button type="button" className="arrival-button" disabled={sendingArrival || !online} onClick={sendArrival}>
         <House size={16} aria-hidden="true" />{sendingArrival ? '送信中' : '帰宅'}
       </button>
+      <div className="header-context"><HeaderDate /><WeatherBadge /></div>
       <span className="cloud-indicator" role="img" aria-label={!online || status === 'error' ? 'クラウド通信失敗' : status === 'saving' ? 'クラウドへ保存中' : status === 'conflict' ? '変更内容の確認が必要' : 'クラウド保存'} data-saving={status === 'saving'}>
         {status === 'conflict' && online ? <CircleAlert size={17} aria-hidden="true" /> : <Wifi size={17} aria-hidden="true" />}
         {(!online || status === 'error') && <X className="cloud-indicator-error" size={11} aria-hidden="true" />}

@@ -346,7 +346,7 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .shopping-check { display: flex; gap: 10px; min-height: 48px; align-items: center; overflow-wrap: anywhere; }
 .shopping-check input { width: 23px; height: 23px; flex: none; accent-color: var(--accent); }
 .shopping-check.checked span { text-decoration: line-through; opacity: .55; }
-.cloud-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 10px; align-items: center; background: var(--accent-dark); color: #fff; padding-block: 9px; }
+.cloud-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; align-items: center; background: var(--accent-dark); color: #fff; padding-block: 9px; }
 .cloud-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 5px; text-align: right; grid-column: 1 / -1; margin-top: 7px; font-size: 11px; }
 .cloud-state .quiet { background: #ffffff20; color: #fff; font-size: 11px; padding: 7px; }
 .weather-badge { min-width: 0; text-align: left; font-size: 12px; line-height: 1.5; color: #fff; background: transparent; }
