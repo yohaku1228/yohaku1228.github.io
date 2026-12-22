@@ -43,16 +43,18 @@ export async function enqueueMorning(env,timestamp=Date.now()) {
   .bind('morning:'+slot.date,'morning','',JSON.stringify(context),nowIso()).first();
  return !!created;
 }
-export async function dispatchNotifications(env, sender=sendWebPush) {
+export async function dispatchNotifications(env, sender=sendWebPush, eventId=null) {
  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return {sent:0,failed:0};
  const {settings} = await getNotificationSettings(env.DB);
- const events = (await env.DB.prepare('SELECT * FROM notification_events WHERE completed_at IS NULL ORDER BY created_at LIMIT 10').all()).results;
+ const events = (await env.DB.prepare('SELECT * FROM notification_events WHERE completed_at IS NULL AND (? IS NULL OR id=?) ORDER BY created_at LIMIT 10').bind(eventId,eventId).all()).results;
  let sent=0,failed=0,requests=0;
  for (const event of events) {
   if (Date.parse(event.created_at)<Date.now()-7200000) { await env.DB.prepare('UPDATE notification_events SET completed_at=? WHERE id=?').bind(nowIso(),event.id).run();continue; }
   const context = JSON.parse(event.payload);
   if (event.actor_id) context.actorLabel = (await env.DB.prepare('SELECT device_label FROM push_subscriptions WHERE id=?').bind(event.actor_id).first())?.device_label || '';
-  const messages = event.kind==='expense' ? expenseMessages(settings,context) : morningMessages(settings,context);
+  const messages = event.kind==='arrival'
+   ? [{kind:'arrival',title:'🏠 帰宅しました',body:context.actorLabel ? context.actorLabel+'からの帰宅連絡です。' : '家族からの帰宅連絡です。',path:'/?view=home'}]
+   : event.kind==='expense' ? expenseMessages(settings,context) : morningMessages(settings,context);
   const subscriptions = (await env.DB.prepare('SELECT * FROM push_subscriptions WHERE enabled=1 AND created_at<=? AND vapid_public_key=? ORDER BY id LIMIT 20').bind(event.created_at,env.VAPID_PUBLIC_KEY).all()).results;
   for (const sub of subscriptions) {
    if (event.kind==='expense' && !sub.receive_own && event.actor_id===sub.id) continue;
@@ -89,6 +91,20 @@ export async function notificationsApi(request,env,ctx,readJson) {
   return response(200,{...current,device,publicKey:env.VAPID_PUBLIC_KEY||'',configured:!!env.VAPID_PRIVATE_KEY});
  }
  const body=await readJson(request,16000);
+ if (path==='/api/notifications/arrival' && request.method==='POST') {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return response(503,{error:'通知の配信設定が完了していません。'});
+  const now=nowIso();
+  const devices=await env.DB.prepare('SELECT COUNT(*) AS n FROM push_subscriptions WHERE enabled=1 AND vapid_public_key=?').bind(env.VAPID_PUBLIC_KEY).first();
+  if (devices.n<2) return response(409,{error:'両方のiPhoneで「設定 → 通知設定」から通知をONにしてください。'});
+  const eventId='arrival:'+crypto.randomUUID();
+  const created=await env.DB.prepare(`INSERT INTO notification_events(id,kind,actor_id,payload,created_at)
+   SELECT ?,'arrival',?,'{}',? WHERE NOT EXISTS (
+    SELECT 1 FROM notification_events WHERE kind='arrival' AND actor_id=? AND created_at>?
+   ) RETURNING id`).bind(eventId,id,now,id,new Date(Date.now()-30000).toISOString()).first();
+  if (!created) return response(429,{error:'帰宅通知は送信済みです。30秒ほどお待ちください。'});
+  const {sent,failed}=await dispatchNotifications(env,sendWebPush,eventId);
+  return response(200,{sent,failed,total:devices.n});
+ }
  if (path==='/api/notifications/settings' && request.method==='PUT') {
   if (!validSettings(body?.settings) || !Number.isSafeInteger(body.revision) || typeof body.device_label!=='string' || body.device_label.length>40 || typeof body.receive_own!=='boolean') return response(400,{error:'通知設定の内容を確認してください。'});
   const stamp=crypto.randomUUID(), savedAt=nowIso();

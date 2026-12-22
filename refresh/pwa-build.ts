@@ -46,7 +46,7 @@ self.addEventListener('push', event => {
   try { const url = new URL(message.path, self.location.origin); if (url.origin === self.location.origin && url.pathname === '/') target = url } catch {}
   event.waitUntil(self.registration.showNotification(String(message.title).slice(0,120), {
     body: String(message.body || '').slice(0,1200), icon: new URL('icons/icon-192.png', scope).href,
-    badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: false,
+    badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: message.kind === 'arrival',
     data: { url: target.href }
   }))
 })

@@ -28,9 +28,9 @@ import './style.css'
 
 const tabs = [
   { id: 'home', name: 'ホーム', icon: House },
-  { id: 'dinner', name: '献立', icon: CalendarDays },
-  { id: 'add', name: '支出を追加', icon: Plus },
   { id: 'records', name: '記録', icon: PencilLine },
+  { id: 'add', name: '支出を追加', icon: Plus },
+  { id: 'dinner', name: '献立', icon: CalendarDays },
   { id: 'more', name: '設定', icon: Settings2 },
 ] as const
 type View = typeof tabs[number]['id'] | 'planning' | 'fixed' | 'budget'  | 'dinner' | 'accounts' | 'analysis' | 'settings' | 'theme' | 'stores' | 'categories' | 'fixed-settings' | 'variable-settings' | 'weather' | 'notifications'

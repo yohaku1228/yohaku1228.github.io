@@ -49,7 +49,7 @@ export async function sendWebPush(subscription, message, env, sender = fetch) {
  if (!trustedEndpoint(subscription.endpoint)) return { ok:false, status:400 };
  const body = await encryptPayload(subscription,message);
  const topic = base64url(await crypto.subtle.digest('SHA-256',text(message.tag || message.title))).slice(0,32);
- const response = await sender(subscription.endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),headers:{Authorization:await vapidAuthorization(subscription.endpoint,env),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'7200',Urgency:'normal',Topic:topic},body});
+ const response = await sender(subscription.endpoint,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(12000),headers:{Authorization:await vapidAuthorization(subscription.endpoint,env),'Content-Encoding':'aes128gcm','Content-Type':'application/octet-stream',TTL:'7200',Urgency:message.kind==='arrival'?'high':'normal',Topic:topic},body});
  if (response.body) await response.body.cancel();
  return { ok:response.ok, status:response.status };
 }

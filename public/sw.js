@@ -1,5 +1,5 @@
-const REVISION = "895e661bf3bf265d"
-const FILES = ["assets/index-DpcNbx7i.css","assets/index-eoNSNt8d.js","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
+const REVISION = "f0d02e5092e817af"
+const FILES = ["assets/index-Kj-DovHv.css","assets/index-RoIrSo3C.js","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
 
 const scope = self.registration.scope
 const cachePrefix = 'household-shell:' + scope + ':'
@@ -43,7 +43,7 @@ self.addEventListener('push', event => {
   try { const url = new URL(message.path, self.location.origin); if (url.origin === self.location.origin && url.pathname === '/') target = url } catch {}
   event.waitUntil(self.registration.showNotification(String(message.title).slice(0,120), {
     body: String(message.body || '').slice(0,1200), icon: new URL('icons/icon-192.png', scope).href,
-    badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: false,
+    badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: message.kind === 'arrival',
     data: { url: target.href }
   }))
 })

@@ -469,3 +469,10 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .receipt-assist>details>:not(summary){margin-left:16px;margin-right:16px}
 .receipt-assist>details>:last-child:not(summary){margin-bottom:16px}
 @media(max-width:360px){.receipt-assist>details>summary{gap:9px;padding:13px 11px}.receipt-entry-icon{width:42px;height:42px;flex-basis:42px}.receipt-entry-title{font-size:13px;gap:5px}.receipt-entry-description{font-size:10px}}
+.arrival-button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; min-height: 44px; padding: 6px 9px; border: 1px solid #ffffff45; border-radius: 12px; background: #ffffff20; color: #fff; white-space: nowrap; }
+.cloud-indicator { display: inline-grid; place-items: center; min-width: 28px; min-height: 44px; }
+.cloud-indicator[data-saving="true"] { opacity: .55; }
+.arrival-feedback { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; background: var(--wash); color: var(--ink); font-size: 13px; }
+.arrival-feedback button { min-width: 44px; min-height: 44px; background: transparent; color: inherit; }
+.cloud-indicator { position: relative; }
+.cloud-indicator-error { position: absolute; bottom: 9px; right: 0; border-radius: 50%; background: var(--accent-dark); color: #fff; }

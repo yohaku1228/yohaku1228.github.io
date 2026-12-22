@@ -4,6 +4,8 @@ import { existingDeviceLedger, useLedger } from './storage'
 import { CloudConflict } from './cloud-conflict'
 import { HeaderDate, WeatherBadge } from './weather'
 import { Field, form, Panel } from './ui'
+import { House, Wifi, X, CircleAlert } from 'lucide-react'
+import { notificationDeviceId } from './notification-device'
 
 export function CloudGate({ children }: { children: ReactNode }) {
   const [owner, setOwner] = useState<string | null | undefined>(undefined)
@@ -16,6 +18,39 @@ export function CloudGate({ children }: { children: ReactNode }) {
   const [canImport, setCanImport] = useState(false)
   const [version, reload] = useState(0)
   const [showConflict, setShowConflict] = useState(false)
+  const [sendingArrival, setSendingArrival] = useState(false)
+  const [arrivalMessage, setArrivalMessage] = useState('')
+  const [online, setOnline] = useState(navigator.onLine)
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
+
+  async function sendArrival() {
+    setSendingArrival(true)
+    setArrivalMessage('')
+    try {
+      const response = await fetch('/api/notifications/arrival', {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'X-MoneyFlow-Device': notificationDeviceId() },
+        body: '{}',
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || '帰宅通知を送れませんでした。')
+      setArrivalMessage(result.sent === result.total
+        ? `帰宅通知を送信しました（${result.sent}台）。`
+        : `帰宅通知の送信受付は${result.total}台中${result.sent}台です。両端末の通知設定をご確認ください。`)
+    } catch (error) {
+      setArrivalMessage(error instanceof Error ? error.message : '帰宅通知を送れませんでした。')
+    } finally {
+      setSendingArrival(false)
+    }
+  }
   useEffect(() => {
     if (status === 'saving') setCanImport(false)
   }, [status])
@@ -62,8 +97,11 @@ export function CloudGate({ children }: { children: ReactNode }) {
   }, [owner, loaded])
   if (!cloudEnabled) return children
   if (owner && loaded === owner) return <>
-    <aside className="cloud-bar"><div className="header-context"><HeaderDate /><WeatherBadge /></div><div className="cloud-state">
-      <span role="status">{status === 'saving' ? 'クラウドへ保存中…' : status === 'ready' ? 'クラウド保存' : status === 'conflict' ? '変更内容の確認が必要' : '再送を待っています'}</span>
+    <aside className="cloud-bar"><div className="header-context"><HeaderDate /><WeatherBadge /><button type="button" className="arrival-button" disabled={sendingArrival || !online} onClick={sendArrival}><House size={17} aria-hidden="true" />{sendingArrival ? '送信中' : '帰宅'}</button></div><div className="cloud-state">
+      <span className="cloud-indicator" role="img" aria-label={!online || status === 'error' ? 'クラウド通信失敗' : status === 'saving' ? 'クラウドへ保存中' : status === 'conflict' ? '変更内容の確認が必要' : 'クラウド保存'} data-saving={status === 'saving'}>
+        {status === 'conflict' && online ? <CircleAlert size={22} aria-hidden="true" /> : <Wifi size={22} aria-hidden="true" />}
+        {(!online || status === 'error') && <X className="cloud-indicator-error" size={12} aria-hidden="true" />}
+      </span>
       {status === 'error' && <button className="quiet" onClick={retry}>保存を再試行</button>}
       {status === 'conflict' && <button className="quiet" onClick={() => setShowConflict(v => !v)}>保存内容を確認</button>}
       {canImport && <button className="quiet" disabled={status !== 'ready'} onClick={() => {
@@ -74,6 +112,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       }}>この端末のデータを取り込む</button>}
       </div>
     </aside>
+    {arrivalMessage && <div className="arrival-feedback" role="status">{arrivalMessage}<button type="button" onClick={() => setArrivalMessage('')} aria-label="帰宅通知の結果を閉じる">×</button></div>}
     {status === 'conflict' && showConflict && <CloudConflict />}
     {children}
   </>

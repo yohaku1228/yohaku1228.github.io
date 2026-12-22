@@ -26,9 +26,9 @@ async function cookie() {
  const sig=[...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(payload)))].map(n=>n.toString(16).padStart(2,'0')).join('');
  return '__Host-kakei-session='+payload+'.'+sig;
 }
-async function fixture() {
+async function fixture(bindings={},fetchMock) {
  const bundle=await build({entryPoints:['functions/_server/index.mjs'],bundle:true,format:'esm',platform:'browser',target:'es2022',write:false});
- const mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-05-01',d1Databases:['DB'],bindings:authEnv});
+ const mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-05-01',d1Databases:['DB'],bindings:{...authEnv,...bindings},fetchMock});
  const db=await mf.getD1Database('DB');
  for(const file of ['worker/migrations/0001_ledger.sql','functions/notification-schema.sql'])for(const sql of (await readFile(file,'utf8')).split(';').filter(s=>s.trim()))await db.prepare(sql).run();
  const ledger=starter();ledger.transactions=[];ledger.defaultBudget.food=60000;ledger.budgets=[];
@@ -38,6 +38,25 @@ async function fixture() {
  return {mf,db,ledger,request};
 }
 const tx=(id,amount=3480)=>({id,date:'2026-12-05',merchant:'ヤマザワ',paymentId:'rakuten',memo:'買い物メモ',personal:false,items:[{id:id+'-item',name:'買い物',categoryId:'food',quantity:1,amount,discount:0}]});
+test('arrival sends high urgency to both devices even when the sender disables own expense alerts',async()=>{
+ const pair=await keys(), mock=createFetchMock();
+ mock.disableNetConnect();
+ const f=await fixture(pair.env,mock);
+ try {
+  assert.equal((await f.request('notifications/arrival','POST',{})).status,409);
+  for(const [id,path] of [[uuid,'sender'],['22222222-2222-4222-8222-222222222222','partner']]){
+   mock.get('https://web.push.apple.com').intercept({path:'/'+path,method:'POST',headers:{urgency:'high'}}).reply(201,'');
+   await f.db.prepare('INSERT INTO push_subscriptions(id,endpoint,p256dh,auth,enabled,receive_own,vapid_public_key,created_at,updated_at) VALUES(?,?,?,?,1,0,?,?,?)')
+    .bind(id,'https://web.push.apple.com/'+path,pair.sub.p256dh,pair.sub.auth,pair.env.VAPID_PUBLIC_KEY,'2020-01-01','2020-01-01').run();
+  }
+  await f.db.prepare('UPDATE notification_settings SET expense_enabled=0').run();
+  const response=await f.request('notifications/arrival','POST',{});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{sent:2,failed:0,total:2});
+  assert.equal((await f.request('notifications/arrival','POST',{})).status,429);
+  assert.equal((await f.db.prepare('SELECT revision FROM household_ledger WHERE id=1').first()).revision,1);
+ }finally{await f.mf.dispose()}
+});
 test('RFC8291 payload decrypts with an independent HKDF receiver; RFC8292 JWT signature verifies',async()=>{
  const f=await keys(), message={title:'テスト通知',body:'食費 3,480円',path:'/?view=records',tag:'expense:one'};
  const body=await encryptPayload(f.sub,message);
