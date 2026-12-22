@@ -142,15 +142,12 @@ function App() {
         }} /></label><button aria-label="次の月" disabled={month >= '2099-12'} onClick={() => { setEditing(null); setMonth(addMonths(month, 1)) }}><ChevronRight size={19} /></button></div></div></header>
     <SaveFeedback />
     <main className="wrap" aria-busy={saving}><fieldset className="save-scope" disabled={saving}>
-      {view !== 'home' && <div className="page-head">
+      {view !== 'home' && view !== 'records' && view !== 'dinner' && <div className="page-head">
         <h1>{view === 'accounts' ? accountTitles[accountMode] : titles[view]}</h1>
 
       </div>}
       <ErrorNotice />
       {view === 'home' && <Home key={month} data={data} month={month} go={go} save={save} editorSection={editorSection} closeEditor={() => setEditorSection(null)} />}
-      {view === 'records' && <div className="actions">
-        <button className="primary" onClick={() => go('add')}><Plus size={17} /> 買い物を追加</button>
-      </div>}
       {(view === 'records' || view === 'add') && <Records key={view + month} mode={view === 'add' ? 'add' : 'history'} data={data}
         month={month} save={save} editing={editing} setEditing={setEditing} setMonth={setMonth} onClose={() => go('home')} />}
       {view === 'dinner' && <DinnerCalendar key={month} data={data} month={month} save={save} />}

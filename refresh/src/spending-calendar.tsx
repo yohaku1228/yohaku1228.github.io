@@ -8,7 +8,7 @@ export function SpendingCalendar({ month, rows, selected, category, onSelect }: 
 }) {
   const first = new Date(onDay(month, 1) + 'T00:00:00Z').getUTCDay()
   return <Panel title="支出カレンダー">
-    <div className="actions"><button className={selected || category ? 'quiet' : 'primary'} aria-pressed={!selected && !category} onClick={() => onSelect(null)}>今月すべて</button></div>
+    <div className="actions"><button className={selected ? 'quiet' : 'primary'} aria-pressed={!selected} onClick={() => onSelect(null)}>今月すべて</button></div>
     <div className="calendar">
       {['日', '月', '火', '水', '木', '金', '土'].map(day => <b className="weekday" key={day}>{day}</b>)}
       {Array.from({ length: first }, (_, i) => <div key={'blank' + i} />)}

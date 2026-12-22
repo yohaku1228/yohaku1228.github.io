@@ -479,3 +479,6 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .header-context .weather-temperatures { flex: none; color: #ffffffc6; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .header-context .weather-temperatures b { color: #fff; }
 .header-context .weather-prompt { font-size: 11px; color: #ffffffce; }
+.record-category-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.record-category-filters button { min-height: 44px; max-width: 100%; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--blue); font-size: 12px; font-weight: 750; overflow-wrap: anywhere; }
+.record-category-filters button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }

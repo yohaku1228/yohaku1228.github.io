@@ -99,8 +99,17 @@ export function Records({ data, month, save, mode, editing, setEditing, setMonth
   return <div className="stack">
     {undo && <div className="undo-notice" role="status">記録を削除しました。<button className="quiet" onClick={async () => { const entry = undo; if (await confirmSave(save, old => ({ ...old, transactions: old.transactions.some(row => row.id === entry.transaction.id) ? old.transactions : [...old.transactions, entry.transaction], receipts: entry.receipt && !old.receipts.some(row => row.id === entry.receipt!.id) ? [...old.receipts, entry.receipt] : old.receipts }))) setUndo(null) }}>元に戻す</button></div>}
     {mode === 'history' && <>
-      <SpendingCalendar month={month} rows={monthlyRows} selected={selectedDay} category={category} onSelect={day => { setSelection({ month, day }); if (day === null) setCategoryFilter({ month, value: '' }); setEditing(null); setSaved(false) }} />
-      <Field label="項目で絞り込み"><select aria-label="項目で絞り込み" value={category} onChange={event => { setCategoryFilter({ month, value: event.target.value }); setEditing(null) }}><option value="">すべての項目</option>{data.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+      <div className="record-category-filters" role="group" aria-label="支出項目">
+        {[{ id: '', name: 'すべて' }, ...data.categories].map(item => (
+          <button key={item.id} type="button" aria-pressed={category === item.id} onClick={() => {
+            setCategoryFilter({ month, value: item.id })
+            setSelection({ month, day: null })
+            setEditing(null)
+            setSaved(false)
+          }}>{item.name}</button>
+        ))}
+      </div>
+      <SpendingCalendar month={month} rows={monthlyRows} selected={selectedDay} category={category} onSelect={day => { setSelection({ month, day }); setEditing(null); setSaved(false) }} />
     </>}
     {saved && <p className="save-success" role="status">支出を保存しました。</p>}
     {(mode === 'add' || current) && <PurchaseSheet title={current ? '支出を編集' : '支出を追加'} onClose={() => { setEditing(null); if (mode === 'add') onClose?.() }}><section className="panel">
