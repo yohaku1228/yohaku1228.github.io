@@ -1,4 +1,4 @@
-import { Companion, CompanionProvider, useCompanions } from './companions'
+import { Companion, CompanionProvider, CompanionThemeHero, useCompanions } from './companions'
 import { useMemo, useLayoutEffect, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeftRight, ArrowRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight, CreditCard, House, Landmark, Menu, PencilLine, Plus, Settings2, Palette, Wallet, LogOut, UtensilsCrossed, Bell } from 'lucide-react'
@@ -65,6 +65,7 @@ function Home({ data, month, go, save, editorSection, closeEditor }: {
     : foodBudget > 0 && foodSpent / foodBudget >= 0.8 ? foodName + 'は予算の80％以上を使っています。'
     : current && foodBudget > 0 && foodSpent > foodBudget * elapsed / days * 1.15 ? foodName + 'が月の日数に対して早めのペースです。' : ''
   return <div className="stack">
+    <CompanionThemeHero />
     <section className="focus-budgets" aria-label="よく使う予算">
       {([{ id: 'food', label: foodName }, { id: 'snacks', label: snacksName }]).map(({ id, label }) => {
         const budget = totals.budget.amounts[id] ?? 0

@@ -1,5 +1,5 @@
-const REVISION = "7e2702bb9453c16d"
-const FILES = ["assets/index-BkaPrIQ_.css","assets/index-sR63nx51.js","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","companions/character-sheet.png","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
+const REVISION = "816de5db52c6f83c"
+const FILES = ["assets/index-CtEvrNfQ.js","assets/index-DImIhXv5.css","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","companions/character-sheet.png","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
 
 const scope = self.registration.scope
 const cachePrefix = 'household-shell:' + scope + ':'
