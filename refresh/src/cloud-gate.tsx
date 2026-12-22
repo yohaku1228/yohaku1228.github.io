@@ -80,7 +80,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
 
   return <main className="wrap">
     <Panel title={owner === null ? 'MoneyFlow Managerにログイン' : '家計を読み込み中'}>
-      {owner === null && <form onSubmit={form(async fields => {
+      {owner === null && <form id="moneyflow-login" method="post" autoComplete="on" onSubmit={form(async fields => {
         setLoading(true)
         setMessage('')
         try {
@@ -89,7 +89,8 @@ export function CloudGate({ children }: { children: ReactNode }) {
         finally { setLoading(false) }
       })}>
         <div className="fields">
-          <Field label="パスワード"><input name="password" type="password" autoComplete="current-password" required /></Field>
+          <input type="text" name="username" autoComplete="username" defaultValue="moneyflow" aria-label="アカウント名" aria-hidden="true" tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, clipPath: 'inset(50%)' }} />
+          <Field label="パスワード"><input id="moneyflow-password" name="password" type="password" autoComplete="current-password" required /></Field>
         </div>
         <button className="primary" disabled={loading}>ログイン</button>
       </form>}
