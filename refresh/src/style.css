@@ -489,6 +489,8 @@ body:has(dialog[open]) .save-feedback { display: none; }
 /* Optional, device-local companion themes. */
 .companion { display:inline-grid; position:relative; place-items:center; width:32px; height:32px; flex:none; vertical-align:middle; }
 .companion > :is(svg,img) { display:block; width:100%; height:100%; object-fit:contain; }
+.companion-portrait { display:block; position:relative; overflow:hidden; border-radius:24%; background:#fff; }
+.companion-portrait img { position:absolute; display:block; max-width:none; }
 .companion-title { display:flex; align-items:center; gap:6px; min-width:0; }
 .companion-title > .companion { width:27px; height:27px; }
 .companion-sparkle { position:absolute; right:-3px; top:-3px; font-size:12px; color:currentColor; pointer-events:none; }

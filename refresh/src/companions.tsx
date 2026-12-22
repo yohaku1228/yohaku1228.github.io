@@ -71,38 +71,42 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={{ prefs, update }}>{children}</Context.Provider>
 }
 
-const emblems: Record<CompanionId, string> = {
-  cloud: '☁', moon: '☾', bloom: '✿', ribbon: '♦', pudding: '●', leaf: '❧', drop: '♦', sprout: '✦', stars: '✧',
-}
-const silhouettes: Record<CompanionId, string> = {
-  cloud: 'M10 37c-7-9 1-17 9-14 1-13 20-15 24-3 11-3 18 7 12 16 2 12-8 19-23 19S8 49 10 37Z',
-  moon: 'M18 22 14 10l12 7c4-2 9-2 13 0l11-7-4 12c8 7 10 22 3 29-8 7-27 7-34 0-8-7-6-22 3-29Z',
-  bloom: 'M13 31c-9-9 0-17 8-14 1-10 18-10 20-1 11-4 18 6 11 14 8 11 1 26-19 27-17 0-29-14-20-26Z',
-  ribbon: 'M10 35c1-12 9-18 22-18s21 6 22 18c1 13-8 21-22 21s-23-8-22-21Z',
-  pudding: 'M13 47c2-17 5-31 19-31s17 14 19 31c-2 8-36 9-38 0Z',
-  leaf: 'M19 24c-6-11 1-16 12-13 8-11 20 0 17 11 7 5 10 16 6 24-5 12-32 15-40 3-5-7-3-18 5-25Z',
-  drop: 'M32 10c4 9 21 20 21 32 0 10-8 16-21 16S11 52 11 42c0-12 17-23 21-32Z',
-  sprout: 'M31 18c-4-10-12-11-17-9 0 7 5 13 13 15C3 29 6 57 32 57s29-25 5-33c9-3 12-8 12-15-8-2-13 4-18 9Z',
-  stars: 'M32 8 40 22l16 3-10 12 3 17-17-7-17 7 3-17L8 25l16-3 8-14Z',
+// Display windows for the supplied 1536 × 1024 character sheet.
+const sheet = '/companions/character-sheet.png'
+const portraits: Record<CompanionId, [number, number, number, number]> = {
+  cloud: [672, 281, 285, 144],
+  moon: [455, 205, 220, 228],
+  bloom: [250, 205, 210, 235],
+  ribbon: [0, 210, 246, 227],
+  pudding: [937, 220, 266, 234],
+  leaf: [29, 587, 226, 242],
+  drop: [249, 617, 264, 223],
+  sprout: [520, 656, 218, 203],
+  stars: [1203, 231, 332, 269],
 }
 export function Companion({ id, mood = 'calm', preview = false, className = '', fallback }: {
   id: CompanionId; mood?: 'calm' | 'happy' | 'worry' | 'thinking' | 'wave'; preview?: boolean; className?: string; fallback?: ReactNode
 }) {
   const { prefs } = useCompanions()
-  const [broken, setBroken] = useState('')
+  const [broken, setBroken] = useState<string[]>([])
   if (!preview && (!prefs.characters || prefs.theme === 'standard')) return fallback ?? null
   const character = !preview && prefs.theme !== 'all' && prefs.theme !== 'standard' ? prefs.theme : id
-  const image = prefs.assets[character]
+  const customImage = prefs.assets[character]
+  const image = customImage && !broken.includes(customImage) ? customImage : sheet
+  const [x, y, width, height] = portraits[character]
+  if (broken.includes(image)) return fallback ?? null
+  const markBroken = () => setBroken(previous => [...previous, image])
   return <span className={'companion ' + className} data-mood={mood} aria-hidden="true" style={{ color: companions[character][1] }}>
-    {image && image !== broken ? <img src={image} alt="" decoding="async" loading={preview ? 'eager' : 'lazy'} onError={() => setBroken(image)} /> :
-      <svg viewBox="0 0 64 64" fill="none">
-        <path d={silhouettes[character]} fill="#fffaf6" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/>
-        <path className="companion-arm" d="m11 39-5 4m47-4 5-4" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
-        <text x="32" y="29" textAnchor="middle" fill="currentColor" fontSize="12">{emblems[character]}</text>
-        <path className="companion-eyes" d={mood === 'happy' ? 'M22 37q3-5 6 0m8 0q3-5 6 0' : 'M25 35v2m14-2v2'} stroke="#45384b" strokeWidth="2.4" strokeLinecap="round"/>
-        <path d={mood === 'worry' ? 'M29 45q3-4 6 0' : mood === 'thinking' ? 'M31 43h2' : 'M29 42q3 5 6 0'} stroke="#45384b" strokeWidth="1.8" strokeLinecap="round"/>
-        <path d="M18 42h3m22 0h3" stroke="#eea5b0" strokeWidth="2.5" strokeLinecap="round"/>
-      </svg>}
+    {image !== sheet ?
+      <img src={image} alt="" decoding="async" loading={preview ? 'eager' : 'lazy'} onError={markBroken} /> :
+      <span className="companion-portrait" style={{ aspectRatio: width + ' / ' + height, width: width >= height ? '100%' : undefined, height: height > width ? '100%' : undefined }}>
+        <img src={sheet} alt="" decoding="async" loading={preview ? 'eager' : 'lazy'} onError={markBroken} style={{
+          width: (1536 / width * 100) + '%',
+          height: (1024 / height * 100) + '%',
+          left: (-x / width * 100) + '%',
+          top: (-y / height * 100) + '%',
+        }} />
+      </span>}
     {mood === 'happy' && <span className="companion-sparkle">✦</span>}
   </span>
 }

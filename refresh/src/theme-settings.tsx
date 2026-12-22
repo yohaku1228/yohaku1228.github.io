@@ -41,7 +41,7 @@ export function ThemeSettings({ data, save }: { data: Ledger; save: Save }) {
           </button>
         ))}
       </div>
-      <p className="hint">テーマと演出はこの端末ごとに設定できます。カードのイラストはオリジナルの見本です。</p>
+      <p className="hint">テーマと演出はこの端末ごとに設定できます。</p>
       <div className="companion-options">
         {toggles.map(([key, label]) => <label className="check" key={key}><input type="checkbox" checked={prefs[key]} disabled={assetBusy} onChange={event => change({ [key]: event.target.checked })} />{label}</label>)}
       </div>
@@ -59,7 +59,7 @@ export function ThemeSettings({ data, save }: { data: Ledger; save: Save }) {
           event.target.value = ''
           if (file) void upload(file)
         }} /></Field>
-        {prefs.assets[assetId] && <button className="quiet" type="button" disabled={assetBusy} onClick={() => change({ assets: { ...prefs.assets, [assetId]: undefined } })}>見本に戻す</button>}
+        {prefs.assets[assetId] && <button className="quiet" type="button" disabled={assetBusy} onClick={() => change({ assets: { ...prefs.assets, [assetId]: undefined } })}>元の画像に戻す</button>}
       </details>
       {themeNotice && <p className="hint" role="status">{themeNotice}</p>}
     </Panel>
