@@ -1,5 +1,5 @@
-const REVISION = "93dc0df14a526960"
-const FILES = ["assets/index-DD0Y__Ft.js","assets/index-DjRPf1D1.css","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","companions/art-v2/bloom.webp","companions/art-v2/cloud.webp","companions/art-v2/drop.webp","companions/art-v2/leaf.webp","companions/art-v2/moon.webp","companions/art-v2/pudding.webp","companions/art-v2/ribbon.webp","companions/art-v2/sprout.webp","companions/art-v2/stars.webp","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
+const REVISION = "b0a6ad9d86741091"
+const FILES = ["assets/index-9F9Qe8un.js","assets/index-BVntcrJ8.css","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","companions/art-v2/bloom.webp","companions/art-v2/cloud.webp","companions/art-v2/drop.webp","companions/art-v2/leaf.webp","companions/art-v2/moon.webp","companions/art-v2/pudding.webp","companions/art-v2/ribbon.webp","companions/art-v2/sprout.webp","companions/art-v2/stars.webp","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
 
 const scope = self.registration.scope
 const cachePrefix = 'household-shell:' + scope + ':'

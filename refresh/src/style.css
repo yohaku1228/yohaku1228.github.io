@@ -475,8 +475,8 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .header-date { display: flex; align-items: baseline; gap: 7px; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
 .header-date strong { font-size: 25px; font-weight: 800; letter-spacing: -.04em; }
 .header-date > span { display: inline-grid; place-items: center; align-self: center; width: 22px; height: 22px; border: 1px solid currentColor; color: #ffffffe0; font-size: 13px; font-weight: 800; line-height: 1; }
-.header-context .weather-badge { display: flex; align-items: center; gap: 6px; min-width: 0; width: fit-content; max-width: 100%; padding: 0; text-align: left; }
-.header-context .weather-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.header-context .weather-badge { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 5px; min-width: 0; width: fit-content; max-width: 100%; padding: 0; text-align: center; }
+.header-context .weather-place { flex: none; max-width: 100%; overflow-wrap: anywhere; font-size: 11px; }
 .header-context .weather-detail { flex: none; flex-wrap: nowrap; gap: 2px; }
 .header-context .weather-temperatures { flex: none; color: #ffffffc6; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .header-context .weather-temperatures b { color: #fff; }
@@ -500,6 +500,7 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .receipt-reading .companion { width:44px; height:44px; }
 .save-feedback .companion { margin-inline-end:5px; }
 .weather-detail .companion { width:16px; height:16px; }
+.header-context .weather-detail .companion { display:none; }
 .companion-theme-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr)); gap:8px; margin:12px 0; }
 .companion-theme-grid button { display:grid; justify-items:center; align-content:center; gap:5px; padding:8px 4px; min-height:72px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:12px; color:var(--ink); }
 .companion-theme-grid button[aria-pressed="true"] { border-color:var(--blue); background:var(--soft); color:var(--blue); font-weight:750; }
