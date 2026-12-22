@@ -1,5 +1,5 @@
-const REVISION = "6ff32f5a56459cae"
-const FILES = ["assets/index-CsuOJKlV.js","assets/index-i0pU-MCN.css","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","companions/art-v2/bloom.webp","companions/art-v2/cloud.webp","companions/art-v2/drop.webp","companions/art-v2/leaf.webp","companions/art-v2/moon.webp","companions/art-v2/pudding.webp","companions/art-v2/ribbon.webp","companions/art-v2/sprout.webp","companions/art-v2/stars.webp","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
+const REVISION = "9753cdb65f8f475a"
+const FILES = ["assets/index-AdoHtjEa.js","assets/index-i0pU-MCN.css","bank-icons/rokin.png","bank-icons/shonai.png","bank-icons/yamagata.png","companions/art-v2/bloom.webp","companions/art-v2/cloud.webp","companions/art-v2/drop.webp","companions/art-v2/leaf.webp","companions/art-v2/moon.webp","companions/art-v2/pudding.webp","companions/art-v2/ribbon.webp","companions/art-v2/sprout.webp","companions/art-v2/stars.webp","companions/notifications/bloom.png","companions/notifications/cloud.png","companions/notifications/drop.png","companions/notifications/leaf.png","companions/notifications/moon.png","companions/notifications/pudding.png","companions/notifications/ribbon.png","companions/notifications/sprout.png","companions/notifications/stars.png","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon.svg","index.html","manifest.webmanifest"]
 
 const scope = self.registration.scope
 const cachePrefix = 'household-shell:' + scope + ':'
@@ -41,8 +41,10 @@ self.addEventListener('push', event => {
   try { if (event.data) message = { ...message, ...event.data.json() } } catch {}
   let target = new URL('/?view=home', self.location.origin)
   try { const url = new URL(message.path, self.location.origin); if (url.origin === self.location.origin && url.pathname === '/') target = url } catch {}
+  const characters = ['cloud','moon','bloom','ribbon','pudding','leaf','drop','sprout','stars']
+  const character = characters[Math.floor(Math.random() * characters.length)]
   event.waitUntil(self.registration.showNotification(String(message.title).slice(0,120), {
-    body: String(message.body || '').slice(0,1200), icon: new URL('icons/icon-192.png', scope).href,
+    body: String(message.body || '').slice(0,1200), icon: new URL('companions/notifications/' + character + '.png', scope).href,
     badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: message.kind === 'arrival',
     data: { url: target.href }
   }))

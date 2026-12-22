@@ -42,12 +42,12 @@ export function CloudGate({ children }: { children: ReactNode }) {
         body: '{}',
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || '帰宅通知を送れませんでした。')
+      if (!response.ok) throw new Error(result.error || '仕事終了の通知を送れませんでした。')
       setArrivalMessage(result.sent === result.total
-        ? `帰宅通知を送信しました（${result.sent}台）。`
-        : `帰宅通知の送信受付は${result.total}台中${result.sent}台です。両端末の通知設定をご確認ください。`)
+        ? `仕事終了の通知を送信しました（${result.sent}台）。`
+        : `仕事終了の通知の送信受付は${result.total}台中${result.sent}台です。両端末の通知設定をご確認ください。`)
     } catch (error) {
-      setArrivalMessage(error instanceof Error ? error.message : '帰宅通知を送れませんでした。')
+      setArrivalMessage(error instanceof Error ? error.message : '仕事終了の通知を送れませんでした。')
     } finally {
       setSendingArrival(false)
     }
@@ -100,7 +100,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
   if (owner && loaded === owner) return <>
     <aside className="cloud-bar">
       <button type="button" className="arrival-button" disabled={sendingArrival || !online} onClick={sendArrival}>
-        <Companion id="bloom" mood="wave" fallback={<House size={16} aria-hidden="true" />} />{sendingArrival ? '送信中' : '帰宅'}
+        <Companion id="bloom" mood="wave" fallback={<House size={16} aria-hidden="true" />} />{sendingArrival ? '送信中' : '退勤'}
       </button>
       <div className="header-context"><HeaderDate /><WeatherBadge /></div>
       <span className="cloud-indicator" role="img" aria-label={!online || status === 'error' ? 'クラウド通信失敗' : status === 'saving' ? 'クラウドへ保存中' : status === 'conflict' ? '変更内容の確認が必要' : 'クラウド保存'} data-saving={status === 'saving'}>
@@ -118,7 +118,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
       }}>この端末のデータを取り込む</button>}
       </div>}
     </aside>
-    {arrivalMessage && <div className="arrival-feedback" role="status"><Companion id="bloom" mood={arrivalMessage.startsWith('帰宅通知を送信しました') ? 'wave' : 'worry'} />{arrivalMessage}<button type="button" onClick={() => setArrivalMessage('')} aria-label="帰宅通知の結果を閉じる">×</button></div>}
+    {arrivalMessage && <div className="arrival-feedback" role="status"><Companion id="bloom" mood={arrivalMessage.startsWith('仕事終了の通知を送信しました') ? 'wave' : 'worry'} />{arrivalMessage}<button type="button" onClick={() => setArrivalMessage('')} aria-label="仕事終了の通知の結果を閉じる">×</button></div>}
     {status === 'conflict' && showConflict && <CloudConflict />}
     {children}
   </>

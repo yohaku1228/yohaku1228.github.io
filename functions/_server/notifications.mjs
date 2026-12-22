@@ -53,7 +53,7 @@ export async function dispatchNotifications(env, sender=sendWebPush, eventId=nul
   const context = JSON.parse(event.payload);
   if (event.actor_id) context.actorLabel = (await env.DB.prepare('SELECT device_label FROM push_subscriptions WHERE id=?').bind(event.actor_id).first())?.device_label || '';
   const messages = event.kind==='arrival'
-   ? [{kind:'arrival',title:'🏠 帰宅しました',body:context.actorLabel ? context.actorLabel+'からの帰宅連絡です。' : '家族からの帰宅連絡です。',path:'/?view=home'}]
+   ? [{kind:'arrival',title:'仕事終わりました！！',body:context.actorLabel ? context.actorLabel+'からのお知らせです。' : '家族からのお知らせです。',path:'/?view=home'}]
    : event.kind==='expense' ? expenseMessages(settings,context) : morningMessages(settings,context);
   const subscriptions = (await env.DB.prepare('SELECT * FROM push_subscriptions WHERE enabled=1 AND created_at<=? AND vapid_public_key=? ORDER BY id LIMIT 20').bind(event.created_at,env.VAPID_PUBLIC_KEY).all()).results;
   for (const sub of subscriptions) {
@@ -101,7 +101,7 @@ export async function notificationsApi(request,env,ctx,readJson) {
    SELECT ?,'arrival',?,'{}',? WHERE NOT EXISTS (
     SELECT 1 FROM notification_events WHERE kind='arrival' AND actor_id=? AND created_at>?
    ) RETURNING id`).bind(eventId,id,now,id,new Date(Date.now()-30000).toISOString()).first();
-  if (!created) return response(429,{error:'帰宅通知は送信済みです。30秒ほどお待ちください。'});
+  if (!created) return response(429,{error:'仕事終了の通知は送信済みです。30秒ほどお待ちください。'});
   const {sent,failed}=await dispatchNotifications(env,sendWebPush,eventId);
   return response(200,{sent,failed,total:devices.n});
  }

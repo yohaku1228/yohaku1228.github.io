@@ -44,8 +44,10 @@ self.addEventListener('push', event => {
   try { if (event.data) message = { ...message, ...event.data.json() } } catch {}
   let target = new URL('/?view=home', self.location.origin)
   try { const url = new URL(message.path, self.location.origin); if (url.origin === self.location.origin && url.pathname === '/') target = url } catch {}
+  const characters = ['cloud','moon','bloom','ribbon','pudding','leaf','drop','sprout','stars']
+  const character = characters[Math.floor(Math.random() * characters.length)]
   event.waitUntil(self.registration.showNotification(String(message.title).slice(0,120), {
-    body: String(message.body || '').slice(0,1200), icon: new URL('icons/icon-192.png', scope).href,
+    body: String(message.body || '').slice(0,1200), icon: new URL('companions/notifications/' + character + '.png', scope).href,
     badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: message.kind === 'arrival',
     data: { url: target.href }
   }))
