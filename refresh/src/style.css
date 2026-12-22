@@ -470,7 +470,7 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .header-context { display: grid; gap: 2px; min-width: 0; }
 .header-date { display: flex; align-items: baseline; gap: 7px; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
 .header-date strong { font-size: 25px; font-weight: 800; letter-spacing: -.04em; }
-.header-date > span { font-size: 12px; color: #ffffffbf; font-weight: 650; }
+.header-date > span { display: inline-grid; place-items: center; align-self: center; width: 22px; height: 22px; border: 1px solid currentColor; color: #ffffffe0; font-size: 13px; font-weight: 800; line-height: 1; }
 .header-context .weather-badge { display: flex; align-items: center; gap: 6px; min-width: 0; width: fit-content; max-width: 100%; padding: 0; text-align: left; }
 .header-context .weather-place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .header-context .weather-detail { flex: none; flex-wrap: nowrap; gap: 2px; }
