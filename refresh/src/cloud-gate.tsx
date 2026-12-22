@@ -97,11 +97,16 @@ export function CloudGate({ children }: { children: ReactNode }) {
   }, [owner, loaded])
   if (!cloudEnabled) return children
   if (owner && loaded === owner) return <>
-    <aside className="cloud-bar"><div className="header-context"><HeaderDate /><WeatherBadge /><button type="button" className="arrival-button" disabled={sendingArrival || !online} onClick={sendArrival}><House size={17} aria-hidden="true" />{sendingArrival ? '送信中' : '帰宅'}</button></div><div className="cloud-state">
+    <aside className="cloud-bar">
+      <div className="header-context"><HeaderDate /><WeatherBadge /></div>
+      <button type="button" className="arrival-button" disabled={sendingArrival || !online} onClick={sendArrival}>
+        <House size={16} aria-hidden="true" />{sendingArrival ? '送信中' : '帰宅'}
+      </button>
       <span className="cloud-indicator" role="img" aria-label={!online || status === 'error' ? 'クラウド通信失敗' : status === 'saving' ? 'クラウドへ保存中' : status === 'conflict' ? '変更内容の確認が必要' : 'クラウド保存'} data-saving={status === 'saving'}>
-        {status === 'conflict' && online ? <CircleAlert size={22} aria-hidden="true" /> : <Wifi size={22} aria-hidden="true" />}
-        {(!online || status === 'error') && <X className="cloud-indicator-error" size={12} aria-hidden="true" />}
+        {status === 'conflict' && online ? <CircleAlert size={17} aria-hidden="true" /> : <Wifi size={17} aria-hidden="true" />}
+        {(!online || status === 'error') && <X className="cloud-indicator-error" size={11} aria-hidden="true" />}
       </span>
+      {(status === 'error' || status === 'conflict' || canImport) && <div className="cloud-state">
       {status === 'error' && <button className="quiet" onClick={retry}>保存を再試行</button>}
       {status === 'conflict' && <button className="quiet" onClick={() => setShowConflict(v => !v)}>保存内容を確認</button>}
       {canImport && <button className="quiet" disabled={status !== 'ready'} onClick={() => {
@@ -110,7 +115,7 @@ export function CloudGate({ children }: { children: ReactNode }) {
           if (save(() => device)) setCanImport(false)
         }
       }}>この端末のデータを取り込む</button>}
-      </div>
+      </div>}
     </aside>
     {arrivalMessage && <div className="arrival-feedback" role="status">{arrivalMessage}<button type="button" onClick={() => setArrivalMessage('')} aria-label="帰宅通知の結果を閉じる">×</button></div>}
     {status === 'conflict' && showConflict && <CloudConflict />}

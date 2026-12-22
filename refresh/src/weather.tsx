@@ -45,7 +45,11 @@ export function WeatherBadge() {
   }, [selected])
   const Icon = icons[forecast?.icon as keyof typeof icons] ?? Cloud, Next = icons[forecast?.nextIcon as keyof typeof icons]
   return <button className="weather-badge" onClick={async () => { setBusy(true); try { if (selected && error) setSelected({ ...selected }); else await gps() } catch { setError('位置情報を許可するか、設定の「天気・地域」で地域を選んでください。') } finally { setBusy(false) } }} aria-label="現在地の天気を更新">
-    {forecast ? <><span className="weather-place">{selected?.gps ? forecast.place : selected?.label}</span><span className="weather-detail"><Icon size={20} />{Next && <><ArrowRight size={12} /><Next size={20} /></>}<span className="sr-only">{forecast.text}</span></span><small>最低 {forecast.min}℃ ／ 最高 {forecast.max}℃</small></> : <span><MapPin size={16} />{busy ? '天気を確認中…' : '現在地の天気を表示'}</span>}
+    {forecast ? <>
+      <span className="weather-place">{selected?.gps ? forecast.place : selected?.label}</span>
+      <span className="weather-detail"><Icon size={15} />{Next && <><ArrowRight size={10} /><Next size={15} /></>}<span className="sr-only">{forecast.text}</span></span>
+      <small className="weather-temperatures"><span className="sr-only">最低 </span>{forecast.min}° <span aria-hidden="true">/</span> <span className="sr-only">最高 </span><b>{forecast.max}°</b></small>
+    </> : <span className="weather-prompt"><MapPin size={14} />{busy ? '天気を確認中…' : '天気を表示'}</span>}
     {error && <small className="weather-error">{error}</small>}
   </button>
 }
