@@ -346,7 +346,9 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .shopping-check { display: flex; gap: 10px; min-height: 48px; align-items: center; overflow-wrap: anywhere; }
 .shopping-check input { width: 23px; height: 23px; flex: none; accent-color: var(--accent); }
 .shopping-check.checked span { text-decoration: line-through; opacity: .55; }
-.cloud-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; align-items: center; background: var(--accent-dark); color: #fff; padding-block: 9px; }
+.cloud-bar { display: grid; grid-template-columns: minmax(70px, 1fr) minmax(0, 1.65fr) minmax(70px, 1fr); gap: 0 8px; align-items: center; background: var(--accent-dark); color: #fff; padding-block: 9px; }
+.cloud-bar > .arrival-button { justify-self: start; }
+.cloud-bar > .cloud-indicator { justify-self: end; }
 .cloud-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 5px; text-align: right; grid-column: 1 / -1; margin-top: 7px; font-size: 11px; }
 .cloud-state .quiet { background: #ffffff20; color: #fff; font-size: 11px; padding: 7px; }
 .weather-badge { min-width: 0; text-align: left; font-size: 12px; line-height: 1.5; color: #fff; background: transparent; }
@@ -467,7 +469,7 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .cloud-indicator { position: relative; color: #ffffffa6; }
 .cloud-indicator-error { position: absolute; bottom: 11px; right: 0; border-radius: 50%; background: var(--accent-dark); color: #ffd3ce; }
 
-.header-context { display: grid; gap: 2px; min-width: 0; }
+.header-context { display: grid; justify-items: center; gap: 2px; min-width: 0; }
 .header-date { display: flex; align-items: baseline; gap: 7px; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
 .header-date strong { font-size: 25px; font-weight: 800; letter-spacing: -.04em; }
 .header-date > span { display: inline-grid; place-items: center; align-self: center; width: 22px; height: 22px; border: 1px solid currentColor; color: #ffffffe0; font-size: 13px; font-weight: 800; line-height: 1; }
