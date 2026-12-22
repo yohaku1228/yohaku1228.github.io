@@ -5,13 +5,14 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
 function Item({ id, label, children, disabled }: { id: string; label: string; children: ReactNode; disabled: boolean }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled })
-  return <div ref={setNodeRef} className="reorder-item" role="listitem" data-reorder-id={id} data-dragging={isDragging} style={{ transform: CSS.Transform.toString(transform), transition }}>
-    <div className="reorder-content">{children}</div><button ref={setActivatorNodeRef} type="button" className="reorder-handle" {...attributes} {...listeners} aria-label={label + 'を長押しして並べ替え'} disabled={disabled}><GripVertical size={19} /></button>
+  const { onKeyDown, ...pointerListeners } = listeners ?? {}
+  return <div ref={setNodeRef} className="reorder-item" role="listitem" {...pointerListeners} data-reorder-id={id} data-dragging={isDragging} style={{ transform: CSS.Transform.toString(transform), transition }}>
+    <div className="reorder-content">{children}</div><button ref={setActivatorNodeRef} type="button" className="reorder-handle" {...attributes} onKeyDown={event => onKeyDown?.(event)} aria-label={label + 'を並べ替え'} disabled={disabled}><GripVertical size={14} aria-hidden="true" /></button>
   </div>
 }
 export function ReorderList<T>({ items, id, label, render, onReorder }: { items: T[]; id: (item: T) => string; label: (item: T) => string; render: (item: T) => ReactNode; onReorder: (items: T[]) => boolean | Promise<boolean> }) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState('')
-  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { delay: 350, tolerance: 8 } }), useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 8 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
   return <><DndContext accessibility={{ screenReaderInstructions: { draggable: 'スペースで持ち上げ、上下キーで移動、スペースで決定、Escapeで取消。スマートフォンではハンドルを長押しして移動できます。' } }} sensors={sensors} collisionDetection={closestCenter} onDragStart={() => setNotice('移動中です。置く場所で指を離してください。')} onDragCancel={() => setNotice('並べ替えを取り消しました。')} onDragEnd={async ({ active, over }) => {
     if (busy || !over || active.id === over.id) { setNotice(''); return }
     const from = items.findIndex(item => id(item) === active.id), to = items.findIndex(item => id(item) === over.id)

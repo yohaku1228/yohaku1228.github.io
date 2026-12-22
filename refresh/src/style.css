@@ -334,9 +334,10 @@ body:has(dialog[open]) .save-feedback { display: none; }
 .meal-entry-kind { margin-block: 6px 14px; font-size: 14px; color: var(--muted); }
 
 .reorder-list { display: grid; gap: 6px; min-width: 0; }
-.reorder-item { display: flex; align-items: flex-start; gap: 4px; min-width: 0; position: relative; border-radius: 12px; }
+.reorder-item { display: flex; align-items: flex-start; gap: 2px; min-width: 0; position: relative; border-radius: 12px; -webkit-user-select: none; user-select: none; }
+.reorder-item :is(input, textarea, [contenteditable]) { -webkit-user-select: auto; user-select: auto; }
 .reorder-item[data-dragging=true] { z-index: 10; background: var(--surface); box-shadow: 0 8px 24px #15354c3d; outline: 2px solid var(--accent); }
-.reorder-handle { flex: 0 0 44px; width: 44px; min-height: 48px; display: grid; align-items: center; justify-items: end; padding-inline-end: 2px; color: var(--muted); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.reorder-handle { flex: 0 0 16px; width: 16px; min-height: 48px; display: grid; align-items: center; justify-items: end; color: var(--muted); cursor: grab; }
 .reorder-handle svg { width: 14px; height: 14px; opacity: .58; }
 .reorder-handle:is(:focus-visible, :active) svg, .reorder-item[data-dragging=true] .reorder-handle svg { opacity: 1; }
 .reorder-content { flex: 1; min-width: 0; }
