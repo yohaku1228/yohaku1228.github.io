@@ -138,6 +138,22 @@ export async function notificationsApi(request,env,ctx,readJson) {
   ]);
   return response(200,{enabled:true});
  }
+ if (path==='/api/notifications/diagnostic' && request.method==='POST') {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return response(503,{error:'通知の配信設定が完了していません。'});
+  const now=Math.floor(Date.now()/1000);
+  const claimed=await env.DB.prepare('INSERT INTO notification_test_limits(device_id,last_test) VALUES(?,?) ON CONFLICT(device_id) DO UPDATE SET last_test=excluded.last_test WHERE notification_test_limits.last_test<=?-30 RETURNING device_id').bind(id,now,now).first();
+  if (!claimed) return response(429,{error:'30秒ほど待ってからもう一度お試しください。'});
+  const subscriptions=(await env.DB.prepare('SELECT * FROM push_subscriptions WHERE enabled=1 AND vapid_public_key=? ORDER BY id LIMIT 20').bind(env.VAPID_PUBLIC_KEY).all()).results;
+  if (!subscriptions.length) return response(409,{error:'通知を受け取る端末が登録されていません。iPhoneで通知をONにしてください。'});
+  const results=[];
+  const tag='diagnostic:'+crypto.randomUUID();
+  for (const sub of subscriptions) {
+   let result;try {result=await sendWebPush(sub,{kind:'test',title:'MoneyFlow Manager｜通知の動作確認',body:'これは通知のテストです。家計データは変更していません。',path:'/?view=home',tag},env)}catch {result={ok:false,status:0}}
+   if (result.status===404||result.status===410) await env.DB.prepare('DELETE FROM push_subscriptions WHERE id=? AND endpoint=?').bind(sub.id,sub.endpoint).run();
+   results.push({device:sub.device_label||'登録端末',accepted:result.ok,status:result.status});
+  }
+  return response(200,{accepted:results.filter(r=>r.accepted).length,total:results.length,results});
+ }
  if (path==='/api/notifications/test' && request.method==='POST') {
   if (!validSettings(body?.settings) || !['expense','dinner','budget','morning'].includes(body.kind)) return response(400,{error:'プレビューの設定を確認してください。'});
   const sub=await env.DB.prepare('SELECT * FROM push_subscriptions WHERE id=? AND enabled=1').bind(id).first();

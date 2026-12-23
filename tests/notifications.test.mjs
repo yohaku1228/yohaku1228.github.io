@@ -57,6 +57,21 @@ test('arrival sends high urgency to both devices even when the sender disables o
   assert.equal((await f.db.prepare('SELECT revision FROM household_ledger WHERE id=1').first()).revision,1);
  }finally{await f.mf.dispose()}
 });
+test('diagnostic pushes reach every registered device without a sender subscription or financial writes',async()=>{
+ const pair=await keys(),mock=createFetchMock();mock.disableNetConnect();const f=await fixture(pair.env,mock);
+ try {
+  for(const [id,path,status] of [['22222222-2222-4222-8222-222222222222','diagnostic-one',201],['33333333-3333-4333-8333-333333333333','diagnostic-expired',410]]){
+   mock.get('https://web.push.apple.com').intercept({path:'/'+path,method:'POST',headers:{urgency:'high'}}).reply(status,'');
+   await f.db.prepare('INSERT INTO push_subscriptions(id,endpoint,p256dh,auth,enabled,vapid_public_key,created_at,updated_at) VALUES(?,?,?,?,1,?,?,?)').bind(id,'https://web.push.apple.com/'+path,pair.sub.p256dh,pair.sub.auth,pair.env.VAPID_PUBLIC_KEY,'2020-01-01','2020-01-01').run();
+  }
+  const response=await f.request('notifications/diagnostic','POST',{});assert.equal(response.status,200);
+  const result=await response.json();assert.equal(result.accepted,1);assert.equal(result.total,2);assert.deepEqual(result.results.map(r=>r.status),[201,410]);
+  assert.equal((await f.db.prepare('SELECT COUNT(*) AS n FROM push_subscriptions').first()).n,1);
+  assert.equal((await f.db.prepare('SELECT revision FROM household_ledger WHERE id=1').first()).revision,1);
+  assert.equal((await f.db.prepare('SELECT COUNT(*) AS n FROM notification_events').first()).n,0);
+  assert.equal((await f.request('notifications/diagnostic','POST',{})).status,429);
+ }finally{await f.mf.dispose()}
+});
 test('RFC8291 payload decrypts with an independent HKDF receiver; RFC8292 JWT signature verifies',async()=>{
  const f=await keys(), message={title:'テスト通知',body:'食費 3,480円',path:'/?view=records',tag:'expense:one'};
  const body=await encryptPayload(f.sub,message);

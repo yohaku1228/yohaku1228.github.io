@@ -76,6 +76,10 @@ export function NotificationSettings() {
   try{const result=await api('/test','POST',{settings,kind:testKind});setNotice(`テスト通知${result.accepted}通を配信サービスに送信しました。端末への表示をご確認ください。`)}catch(e){setError((e as Error).message);setNotice('')}finally{setBusy(false)}
  }
  const expense=expenseMessages(settings,previewExpense),morning=morningMessages(settings,previewMorning)
+ const diagnostic=async()=>{
+  if(busy)return;setBusy(true);setError('');setNotice('登録端末へテスト送信中…')
+  try {const result=await api('/diagnostic','POST',{});setNotice(`登録${result.total}台中${result.accepted}台の通知を配信サービスが受け付けました。${result.results.map((r:{device:string;status:number})=>`${r.device}：${r.status||'通信失敗'}`).join(' / ')}。iPhoneで表示されたかご確認ください。`)}catch(e){setError((e as Error).message);setNotice('')}finally{setBusy(false)}
+ }
  if(loading)return <Panel title="通知設定"><p role="status">通知設定を読み込み中…</p></Panel>
  return <div className="stack notification-settings">
   {ios&&!standalone&&<div className="notice"><b>iPhoneで通知を受け取るには</b><p>Safariの共有ボタンから「ホーム画面に追加」し、ホーム画面のアイコンから開いてください。iOS 16.4以降に対応しています。</p></div>}
@@ -121,6 +125,8 @@ export function NotificationSettings() {
     <Field label="テストする通知"><select value={testKind} onChange={e=>setTestKind(e.target.value as typeof testKind)}><option value="expense">支出のプレビュー</option><option value="morning">朝のプレビュー</option></select></Field>
     <button className="quiet" disabled={!enabled} onClick={()=>{void test()}}><BellRing size={18} /> テスト通知を今すぐ送る</button>
     <p className="hint">保存前の設定でも、上の例と同じ内容をこの端末だけに送ります。実際の支出は登録しません。</p>
+    <button className="quiet" onClick={()=>{void diagnostic()}}>登録済みの全端末へ動作確認を送る</button>
+    <p className="hint">家族の登録端末すべてへ「通知の動作確認」を1通ずつ送ります。家計データは変更しません。</p>
    </Panel>
   </fieldset>
   {notice&&!error&&<p role="status" className="notice notification-feedback">{notice}</p>}
