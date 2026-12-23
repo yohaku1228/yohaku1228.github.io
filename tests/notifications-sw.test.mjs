@@ -21,4 +21,11 @@ test('built Service Worker preserves offline handlers and displays/routs pushes 
  handlers.notificationclick({notification:{data:shown[1].data,close(){}},waitUntil:p=>pending=p});await pending;
  assert.equal(opened[0],'https://kakei-to-card.pages.dev/?view=home');
  assert.match(shown[1].icon,/companions\/notifications\/stars\.png$/);
+ self.navigator={userAgent:'iPhone'};
+ handlers.push({data:{json:()=>({title:'仕事終わりました！！',body:'通知の確認',kind:'arrival',path:'/?view=home'})},waitUntil:p=>pending=p});await pending;
+ assert.equal(shown[2].icon,undefined);assert.equal(shown[2].badge,undefined);assert.equal(shown[2].renotify,true);
+ let calls=0;
+ self.registration.showNotification=async(title,options)=>{calls++;if(calls===1)throw Error('image or options unavailable');shown.push({title,...options})};
+ handlers.push({data:{json:()=>({title:'フォールバック',body:'本文は維持',path:'/?view=records'})},waitUntil:p=>pending=p});await pending;
+ assert.equal(calls,2);assert.equal(shown[3].body,'本文は維持');assert.equal(shown[3].data.url,'https://kakei-to-card.pages.dev/?view=records');
 });

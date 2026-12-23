@@ -46,11 +46,21 @@ self.addEventListener('push', event => {
   try { const url = new URL(message.path, self.location.origin); if (url.origin === self.location.origin && url.pathname === '/') target = url } catch {}
   const characters = ['cloud','moon','bloom','ribbon','pudding','leaf','drop','sprout','stars']
   const character = characters[Math.floor(Math.random() * characters.length)]
-  event.waitUntil(self.registration.showNotification(String(message.title).slice(0,120), {
+  const ios = /iPhone|iPad|iPod/.test(self.navigator?.userAgent || '') || /Macintosh/.test(self.navigator?.userAgent || '')
+  const options = {
     body: String(message.body || '').slice(0,1200), icon: new URL('companions/notifications/' + character + '.png', scope).href,
     badge: new URL('icons/icon-192.png', scope).href, tag: String(message.tag || 'moneyflow'), renotify: message.kind === 'arrival',
     data: { url: target.href }
-  }))
+  }
+  if (ios) { delete options.icon; delete options.badge }
+  event.waitUntil((async () => {
+    try { await self.registration.showNotification(String(message.title).slice(0,120), options) }
+    catch {
+      await self.registration.showNotification(String(message.title).slice(0,120), {
+        body: options.body, data: options.data
+      })
+    }
+  })())
 })
 self.addEventListener('notificationclick', event => {
   event.notification.close()

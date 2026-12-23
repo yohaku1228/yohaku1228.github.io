@@ -40,7 +40,7 @@ export function NotificationSettings() {
  useEffect(()=>{void load()},[])
  useEffect(()=>{const update=()=>setPermission(supported?Notification.permission:'unsupported');window.addEventListener('focus',update);return()=>window.removeEventListener('focus',update)},[supported])
  const patch = (key:keyof Preferences,value:boolean|string)=>{setSettings(old=>({...old,[key]:value}));setNotice('変更を保存してください。')}
- const changeReception = async (value:boolean) => {
+ const changeReception = async (value:boolean, repair = false) => {
   if(busy)return
   setBusy(true);setError('');setNotice(value?'通知を準備中…':'通知を解除中…')
   try {
@@ -52,6 +52,7 @@ export function NotificationSettings() {
     if(result!=='granted')throw Error('通知が許可されていません。iPhoneの設定から通知を許可してください。')
     const registration=await Promise.race([navigator.serviceWorker.ready,new Promise<never>((_,reject)=>setTimeout(()=>reject(Error('アプリの更新準備中です。一度閉じて開き直してください。')),12000))])
     let subscription=await registration.pushManager.getSubscription()
+    if(repair && subscription){await subscription.unsubscribe();subscription=null}
     const expected=keyBytes(config.publicKey)
     if(subscription?.options.applicationServerKey && new Uint8Array(subscription.options.applicationServerKey).some((b,i)=>b!==expected[i])){await subscription.unsubscribe();subscription=null}
     subscription=subscription || await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expected})
@@ -86,6 +87,7 @@ export function NotificationSettings() {
     <Field label="支出通知の受け取り方"><select value={own?'all':'partner'} onChange={e=>{setOwn(e.target.value==='all');setNotice('変更を保存してください。')}}><option value="all">自分の操作も受け取る</option><option value="partner">パートナーの記録時のみ</option></select></Field>
    </fieldset>
    {permission==='denied'&&<p className="hint">通知が拒否されています。iPhoneの「設定」→「通知」からこのアプリの許可を変更してください。</p>}
+   {supported&&(!ios||standalone)&&<button className="quiet" disabled={busy||!config?.configured} onClick={()=>{void changeReception(true,true)}}>通知が届かないとき：この端末を再登録</button>}
    <p className="hint">受信のON/OFF・端末名・受け取り方はこの端末専用です。以下の通知内容と時間は家族で共有します。通知はロック画面にも表示されます。</p>
   </Panel>
   <fieldset className="notification-fields stack" disabled={busy||!config}>
